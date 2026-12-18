@@ -22,7 +22,7 @@ class AvisoReceiver : BroadcastReceiver() {
             .setContentText(i.getStringExtra("msg") ?: return)
             .setAutoCancel(true)
             .addExtras(android.os.Bundle().apply {
-                putParcelable("miui.appIcon", android.graphics.drawable.Icon.createWithResource(c, R.mipmap.ic_launcher_bg))
+                putParcelable("miui.appIcon", android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_icono_github))
             })
         if (i.hasExtra("progress")) {
             val p = i.getIntExtra("progress", -1)

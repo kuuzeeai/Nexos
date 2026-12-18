@@ -15,3 +15,4 @@ Firma fija: secrets KEYSTORE_B64/KEYSTORE_PASSWORD; copia en ~/.claude-keys/avis
 18 dic: avisador2 mostro aviso con cuadro BLANCO (formas sin tamano). Prueba: size 192dp en ic_aviso_app. El icono de la app si cambia (rojo); la app vieja avisador sigue con gato en aviso (cache por paquete). Sin probar.
 18 dic: PRUEBA: launcher = adaptativo (mipmap-anydpi-v26) con fondo PNG ic_launcher_bg (rojo, borde negro, cuadro blanco centro), como Gallery. Blanco en instalador/aviso venia de la forma XML. Sin probar.
 18 dic: aviso seguia blanco: miui.appIcon usaba ic_aviso_app (forma XML). Ahora usa el PNG R.mipmap.ic_launcher_bg. Sin probar.
+18 dic: PNG de prueba funciono (aviso rojo con borde, escritorio recortado). Ahora logo real: launcher adaptativo = fondo blanco + ic_icono_github inset 17%; miui.appIcon = ic_icono_github. Sin probar.
