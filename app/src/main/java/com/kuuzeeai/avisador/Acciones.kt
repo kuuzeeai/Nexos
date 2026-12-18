@@ -23,7 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -194,11 +194,10 @@ fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
         ) {
             if (error != null) item(span = { GridItemSpan(maxLineSpan) }) { Aviso(error ?: "", {}) }
             if (l != null && l.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text("Este repositorio no tiene ejecuciones de Actions.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
-            if (l != null) gridItems(
-                count = l.size, key = { l[it].id },
-                span = { if (l[it].st != "completed") GridItemSpan(maxLineSpan) else GridItemSpan(1) }
-            ) { i ->
-                val e = l[i]
+            if (l != null) gridItemsIndexed(
+                l, key = { _, e -> e.id },
+                span = { _, e -> if (e.st != "completed") GridItemSpan(maxLineSpan) else GridItemSpan(1) }
+            ) { i, e ->
                 Entrada(i) { CuadroEjecucion(e, i, e.st != "completed") { alAbrir(e.id) } }
             }
         }
