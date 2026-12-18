@@ -5,3 +5,4 @@ Firma fija: secrets KEYSTORE_B64/KEYSTORE_PASSWORD; copia en ~/.claude-keys/avis
 19 dic: setLargeIcon ic_github_dark (HyperOS mostraba robot). Sin probar.
 18 dic: icono launcher ahora PNG (mipmap, logo GitHub real generado con rsvg-convert desde ic_github); manifest usa @mipmap/ic_launcher. HyperOS mostraba robot con el icono XML. Sin probar.
 18 dic: icono adaptativo (mipmap-anydpi-v26 con foreground+monochrome) porque HyperOS seguia mostrando robot con el PNG plano. vigilar.sh: titulo 'Compilacion NOM'. Sin probar.
+18 dic: icono igual que Gallery: github.png (del usuario) como fondo del adaptativo (mipmap-anydpi, foreground transparente, sin PNG por densidad) y como setLargeIcon. Sin probar.

@@ -18,7 +18,7 @@ class AvisoReceiver : BroadcastReceiver() {
         m.createNotificationChannel(NotificationChannel("avisos", "Avisos", NotificationManager.IMPORTANCE_HIGH))
         val b = Notification.Builder(c, "avisos")
             .setSmallIcon(R.drawable.ic_github)
-            .setLargeIcon(android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_github_dark))
+            .setLargeIcon(android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_icono_github))
             .setContentTitle(i.getStringExtra("title") ?: "Aviso")
             .setContentText(i.getStringExtra("msg") ?: return)
             .setAutoCancel(true)
