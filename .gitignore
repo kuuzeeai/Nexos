@@ -2,3 +2,5 @@ build/
 .gradle/
 target/
 jniLibs/
+rust/target
+app/src/main/jniLibs

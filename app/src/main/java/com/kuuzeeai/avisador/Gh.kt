@@ -2,8 +2,6 @@ package com.kuuzeeai.avisador
 
 import android.content.Context
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -19,18 +17,10 @@ object Gh {
     fun token(c: Context): String = c.getSharedPreferences("p", 0).getString("t", "") ?: ""
     fun saveToken(c: Context, t: String) = c.getSharedPreferences("p", 0).edit().putString("t", t.trim()).apply()
 
-    /** GET a la API de GitHub; devuelve el JSON como texto o lanza Exception con el motivo. */
+    /** GET a la API de GitHub (vía núcleo Rust); devuelve el JSON como texto o lanza Exception con el motivo. */
     fun get(c: Context, path: String): String {
-        val cn = URL("https://api.github.com$path").openConnection() as HttpURLConnection
-        cn.connectTimeout = 15000
-        cn.readTimeout = 20000
-        cn.setRequestProperty("Authorization", "Bearer ${token(c)}")
-        cn.setRequestProperty("Accept", "application/vnd.github+json")
-        cn.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-        val code = cn.responseCode
-        val s = (if (code in 200..299) cn.inputStream else cn.errorStream)?.bufferedReader()?.readText() ?: ""
-        cn.disconnect()
-        if (code !in 200..299) throw Exception(if (code == 401) "Token inválido o vencido (401)" else "GitHub respondió $code")
+        val s = Core.get(token(c), path)
+        if (s.startsWith("ERR:")) throw Exception(s.substring(4))
         return s
     }
 
@@ -79,6 +69,7 @@ object Gh {
     } catch (e: Exception) { 0L }
 
     fun ago(s: String): String {
+        if (s.isEmpty()) return ""
         val t = (System.currentTimeMillis() - time(s)) / 1000
         return when {
             t < 60 -> "hace ${maxOf(t, 0)}s"

@@ -9,6 +9,9 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.9.4 }
+      - run: rustup target add aarch64-linux-android && cargo install cargo-ndk --locked
+      - run: cargo ndk -t arm64-v8a --platform 26 -o ../app/src/main/jniLibs build --release
+        working-directory: rust
       - run: echo "$KEY" | base64 -d > "$RUNNER_TEMP/avisador.p12"
         env: { KEY: "${{ secrets.KEYSTORE_B64 }}" }
       - run: gradle assembleDebug

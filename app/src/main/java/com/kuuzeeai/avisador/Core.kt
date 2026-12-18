@@ -1,0 +1,8 @@
+package com.kuuzeeai.avisador
+
+/** Núcleo Rust (rust/): llamadas a la API de GitHub. Devuelve JSON o "ERR:motivo". */
+object Core {
+    init { System.loadLibrary("avisador_core") }
+    external fun get(token: String, path: String): String
+    external fun repos(token: String): String
+}

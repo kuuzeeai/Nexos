@@ -1,0 +1,190 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+
+package com.kuuzeeai.avisador
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+data class Ej(val id: Long, val titulo: String, val sub: String, val st: String, val co: String)
+data class Paso(val n: String, val st: String, val co: String, val dur: String)
+data class Trabajo(val n: String, val st: String, val co: String, val dur: String, val pasos: List<Paso>)
+data class Detalle(val titulo: String, val sub: String, val st: String, val co: String, val prog: Int, val trabajos: List<Trabajo>)
+
+private fun parseRuns(s: String): List<Ej> {
+    val a = JSONObject(s).getJSONArray("workflow_runs")
+    return (0 until a.length()).map {
+        val o = a.getJSONObject(it)
+        Ej(o.getLong("id"), o.str("display_title"),
+            "${o.str("name")} #${o.optInt("run_number")} · ${o.str("head_branch")} · ${Gh.ago(o.str("created_at"))}",
+            o.str("status"), o.str("conclusion"))
+    }
+}
+
+private fun parseDetalle(run: JSONObject, jobs: JSONObject): Detalle {
+    val js = jobs.getJSONArray("jobs")
+    val ts = (0 until js.length()).map { i ->
+        val j = js.getJSONObject(i)
+        val ss = j.optJSONArray("steps")
+        val ps = if (ss == null) emptyList() else (0 until ss.length()).map { k ->
+            val p = ss.getJSONObject(k)
+            Paso(p.str("name"), p.str("status"), p.str("conclusion"), Gh.dur(p.str("started_at"), p.str("completed_at")))
+        }
+        Trabajo(j.str("name"), j.str("status"), j.str("conclusion"), Gh.dur(j.str("started_at"), j.str("completed_at")), ps)
+    }
+    return Detalle(run.str("display_title"), "${run.str("name")} #${run.optInt("run_number")} · ${run.str("head_branch")}",
+        run.str("status"), run.str("conclusion"), Gh.progress(jobs), ts)
+}
+
+@Composable
+private fun Cabecera(titulo: String, alVolver: () -> Unit, scroll: androidx.compose.material3.TopAppBarScrollBehavior) {
+    LargeFlexibleTopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
+        title = { Text(titulo, style = MaterialTheme.typography.headlineLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        navigationIcon = { BotonAtras(alVolver) },
+        scrollBehavior = scroll
+    )
+}
+
+@Composable
+private fun pie(): Dp = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+/** Como entrar a Actions en GitHub: lista de ejecuciones del repositorio (se actualiza sola). */
+@Composable
+fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
+    val ctx = LocalContext.current
+    var lista by remember(repo) { mutableStateOf<List<Ej>?>(null) }
+    var error by remember(repo) { mutableStateOf<String?>(null) }
+    LaunchedEffect(repo) {
+        while (true) {
+            val r = withContext(Dispatchers.IO) { runCatching { parseRuns(Gh.get(ctx, "/repos/$repo/actions/runs?per_page=30")) } }
+            r.onSuccess { lista = it; error = null }.onFailure { error = it.message ?: "Error" }
+            delay(10000)
+        }
+    }
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
+        Cabecera(repo.substringAfter('/'), alVolver, scroll)
+        val l = lista
+        if (l == null && error == null) Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
+        else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pie()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (error != null) item { Aviso(error ?: "", {}) }
+            if (l != null && l.isEmpty()) item { Text("Este repositorio no tiene ejecuciones de Actions.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
+            if (l != null) itemsIndexed(l, key = { _, e -> e.id }) { i, e ->
+                Entrada(i) { Fila(e.st, e.co, e.titulo, e.sub) { alAbrir(e.id) } }
+            }
+        }
+    }
+}
+
+/** Una ejecución: progreso en vivo y trabajos con sus pasos. */
+@Composable
+fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
+    val ctx = LocalContext.current
+    val c = MaterialTheme.colorScheme
+    var d by remember(id) { mutableStateOf<Detalle?>(null) }
+    var error by remember(id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(id) {
+        while (true) {
+            val r = withContext(Dispatchers.IO) {
+                runCatching { parseDetalle(JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$id")), JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$id/jobs"))) }
+            }
+            r.onSuccess { d = it; error = null }.onFailure { error = it.message ?: "Error" }
+            if (r.getOrNull()?.st == "completed") break
+            delay(5000)
+        }
+    }
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
+        Cabecera("Ejecución", alVolver, scroll)
+        val x = d
+        if (x == null && error == null) Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
+        else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pie()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (error != null) item { Aviso(error ?: "", {}) }
+            if (x != null) {
+                item {
+                    Surface(shape = RoundedCornerShape(32.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(24.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Insignia(x.st, x.co, 56.dp)
+                                Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                                    Text(x.titulo, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(x.sub, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text(Gh.label(x.st, x.co), style = MaterialTheme.typography.titleMedium)
+                            if (x.st != "completed") {
+                                Spacer(Modifier.height(12.dp))
+                                if (x.prog >= 0) LinearWavyProgressIndicator(progress = { x.prog / 100f }, modifier = Modifier.fillMaxWidth())
+                                else LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                Text(if (x.prog >= 0) "Compilando: ${x.prog}%" else "Compilando…", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                            }
+                        }
+                    }
+                }
+                itemsIndexed(x.trabajos) { i, t ->
+                    Entrada(i) {
+                        Surface(shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(20.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Insignia(t.st, t.co, 40.dp)
+                                    Text(t.n, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f).padding(start = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(t.dur, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+                                }
+                                t.pasos.forEach { p ->
+                                    val (sym, col) = Gh.state(p.st, p.co)
+                                    Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(sym, color = Color(col), modifier = Modifier.padding(end = 12.dp))
+                                        Text(p.n, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(p.dur, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

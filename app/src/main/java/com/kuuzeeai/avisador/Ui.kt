@@ -1,0 +1,279 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+
+package com.kuuzeeai.avisador
+
+import android.os.Build
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+
+data class Repo(
+    val n: String, val priv: Boolean, val desc: String, val lang: String, val pushed: String,
+    val st: String, val co: String, val branch: String, val titulo: String, val creado: String
+)
+
+fun parseRepos(s: String): List<Repo> {
+    val a = JSONArray(s)
+    return (0 until a.length()).map {
+        val o = a.getJSONObject(it)
+        Repo(o.str("n"), o.optBoolean("p"), o.str("d"), o.str("l"), o.str("t"),
+            o.str("s"), o.str("c"), o.str("b"), o.str("h"), o.str("u"))
+    }
+}
+
+@Composable
+fun AvTheme(content: @Composable () -> Unit) {
+    val ctx = LocalContext.current
+    val dark = isSystemInDarkTheme()
+    val colors = if (Build.VERSION.SDK_INT >= 31) {
+        if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+    } else if (dark) darkColorScheme() else lightColorScheme()
+    MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), content = content)
+}
+
+/** Aparece subiendo con un resorte; solo las primeras tarjetas, en cascada. */
+@Composable
+fun Entrada(i: Int, content: @Composable () -> Unit) {
+    if (i >= 10) { content(); return }
+    val p = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(i * 45L)
+        p.animateTo(1f, spring(0.75f, Spring.StiffnessLow))
+    }
+    Box(Modifier.graphicsLayer { alpha = p.value.coerceIn(0f, 1f); translationY = (1f - p.value) * 56f }) { content() }
+}
+
+/** Estado de una ejecución como forma Material: gira mientras compila. */
+@Composable
+fun Insignia(st: String, co: String, tam: Dp = 48.dp) {
+    val vacio = st.isEmpty()
+    val (sym, argb) = if (vacio) Pair("–", Gh.DIM) else Gh.state(st, co)
+    val col = Color(argb)
+    val activo = !vacio && st != "completed"
+    val forma = when {
+        vacio -> MaterialShapes.Circle
+        activo -> MaterialShapes.Sunny
+        co == "success" -> MaterialShapes.Cookie9Sided
+        co == "failure" || co == "timed_out" || co == "startup_failure" -> MaterialShapes.SoftBurst
+        else -> MaterialShapes.Circle
+    }.toShape()
+    val rot by rememberInfiniteTransition(label = "giro").animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "g")
+    Box(Modifier.size(tam), Alignment.Center) {
+        Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = if (activo) rot else 0f }.background(col.copy(alpha = 0.22f), forma))
+        Text(sym, color = col, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+fun Fila(st: String, co: String, t1: String, t2: String, modifier: Modifier = Modifier, alTocar: (() -> Unit)?) {
+    val c = MaterialTheme.colorScheme
+    val cont: @Composable () -> Unit = {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Insignia(st, co)
+            Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                Text(t1, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (t2.isNotEmpty()) Text(t2, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+    val forma = RoundedCornerShape(28.dp)
+    if (alTocar != null) Surface(onClick = alTocar, shape = forma, color = c.surfaceContainerHigh, modifier = modifier.fillMaxWidth()) { cont() }
+    else Surface(shape = forma, color = c.surfaceContainerHigh, modifier = modifier.fillMaxWidth()) { cont() }
+}
+
+@Composable
+fun BotonAtras(alVolver: () -> Unit) {
+    FilledTonalIconButton(onClick = alVolver, modifier = Modifier.padding(start = 8.dp).size(52.dp)) {
+        Icon(painterResource(R.drawable.ic_atras), contentDescription = "Atrás")
+    }
+}
+
+@Composable
+fun Aviso(msg: String, alReintentar: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Surface(shape = RoundedCornerShape(24.dp), color = c.errorContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp)) {
+            Text(msg, color = c.onErrorContainer, style = MaterialTheme.typography.bodyLarge)
+            TextButton(onClick = alReintentar) { Text("Reintentar") }
+        }
+    }
+}
+
+/** Pantalla para pegar el token y conectar con GitHub. */
+@Composable
+fun Conectar(alConectar: (String) -> Unit, alVolver: (() -> Unit)?) {
+    val c = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    var t by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf<String?>(null) }
+    var cargando by remember { mutableStateOf(false) }
+    val rot by rememberInfiniteTransition(label = "giro").animateFloat(0f, 360f, infiniteRepeatable(tween(20000, easing = LinearEasing)), label = "g")
+    val entra = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { entra.animateTo(1f, spring(0.55f, Spring.StiffnessLow)) }
+    Box(Modifier.fillMaxSize().systemBarsPadding().imePadding(), Alignment.Center) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(120.dp).graphicsLayer { scaleX = entra.value; scaleY = entra.value }, Alignment.Center) {
+                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = rot }.background(c.primaryContainer, MaterialShapes.Cookie12Sided.toShape()))
+                Icon(painterResource(R.drawable.ic_llave), null, Modifier.size(52.dp), tint = c.onPrimaryContainer)
+            }
+            Spacer(Modifier.height(24.dp))
+            Text("Conecta con GitHub", style = MaterialTheme.typography.headlineLargeEmphasized, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Pega un token (GitHub → Settings → Developer settings → Personal access tokens). Fine-grained: todos los repositorios, solo lectura en Actions y Metadata. Clásico: scope repo.",
+                style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(24.dp))
+            val e = err
+            OutlinedTextField(
+                value = t, onValueChange = { t = it; err = null }, singleLine = true,
+                label = { Text("Token") }, visualTransformation = PasswordVisualTransformation(),
+                shape = RoundedCornerShape(20.dp), isError = err != null,
+                supportingText = if (e != null) { { Text(e) } } else null,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = {
+                    if (t.isNotBlank() && !cargando) scope.launch {
+                        cargando = true; err = null
+                        val r = withContext(Dispatchers.IO) { Core.get(t.trim(), "/user") }
+                        cargando = false
+                        if (r.startsWith("ERR:")) err = r.drop(4) else alConectar(t.trim())
+                    }
+                },
+                shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                if (cargando) LoadingIndicator(Modifier.size(32.dp), color = c.onPrimary)
+                else Text("Conectar", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        if (alVolver != null) Box(Modifier.align(Alignment.TopStart).padding(top = 8.dp)) { BotonAtras(alVolver) }
+    }
+}
+
+/** Pantalla principal: todos los repositorios con el estado de su última ejecución. */
+@Composable
+fun Repos(
+    repos: List<Repo>?, error: String?, refrescando: Boolean,
+    alRefrescar: () -> Unit, alAbrir: (Repo) -> Unit, alToken: () -> Unit
+) {
+    val c = MaterialTheme.colorScheme
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
+        LargeFlexibleTopAppBar(
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
+            title = { Text("Repositorios", style = MaterialTheme.typography.headlineLargeEmphasized) },
+            actions = {
+                FilledTonalIconButton(onClick = alToken, modifier = Modifier.padding(end = 8.dp).size(52.dp)) {
+                    Icon(painterResource(R.drawable.ic_llave), contentDescription = "Cambiar token")
+                }
+            },
+            scrollBehavior = scroll
+        )
+        PullToRefreshBox(isRefreshing = refrescando, onRefresh = alRefrescar, modifier = Modifier.weight(1f)) {
+            if (repos == null && error == null) {
+                Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
+            } else {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (error != null) item { Aviso(error, alRefrescar) }
+                    if (repos != null) {
+                        val m = repos.count { it.st.isNotEmpty() && it.st != "completed" }
+                        item {
+                            Text(
+                                "${repos.size} repositorios" + if (m > 0) " · $m compilando" else "",
+                                style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)
+                            )
+                        }
+                        itemsIndexed(repos, key = { _, r -> r.n }) { i, r ->
+                            Entrada(i) {
+                                val sub = if (r.st.isEmpty()) "Sin ejecuciones de Actions"
+                                else "${Gh.label(r.st, r.co)} · ${r.branch} · ${Gh.ago(r.creado)}"
+                                val l3 = listOf(if (r.priv) "Privado" else "Público", r.lang, "push ${Gh.ago(r.pushed)}").filter { it.isNotEmpty() }.joinToString(" · ")
+                                Fila(r.st, r.co, r.n.substringAfter('/'), (if (r.titulo.isNotEmpty()) r.titulo + "\n" else "") + sub + "\n" + l3) { alAbrir(r) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
