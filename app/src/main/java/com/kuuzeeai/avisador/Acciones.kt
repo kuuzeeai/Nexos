@@ -256,7 +256,10 @@ fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
     var d by remember(id) { mutableStateOf<Detalle?>(null) }
     var fallo by remember(id) { mutableStateOf<Fallo?>(null) }
     var error by remember(id) { mutableStateOf<String?>(null) }
-    LaunchedEffect(id) {
+    var tick by remember(id) { mutableStateOf(0) }
+    var accion by remember(id) { mutableStateOf(false) }
+    val sc = rememberCoroutineScope()
+    LaunchedEffect(id, tick) {
         while (true) {
             val r = withContext(Dispatchers.IO) {
                 runCatching {
@@ -304,6 +307,17 @@ fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
                                 else LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
                                 Text(if (x.prog >= 0) "Compilando: ${x.prog}%" else "Compilando…", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                             }
+                            Spacer(Modifier.height(12.dp))
+                            FilledTonalButton(onClick = {
+                                if (!accion) sc.launch {
+                                    accion = true
+                                    val e = withContext(Dispatchers.IO) {
+                                        Acc.post(ctx, "/repos/$repo/actions/runs/$id/" + if (x.st != "completed") "cancel" else "rerun")
+                                    }
+                                    if (e != null) Toast.makeText(ctx, e, Toast.LENGTH_LONG).show() else { delay(2500); tick++ }
+                                    accion = false
+                                }
+                            }) { if (accion) LoadingIndicator(Modifier.size(24.dp)) else Text(if (x.st != "completed") "Cancelar compilación" else "Volver a compilar") }
                         }
                     }
                 }

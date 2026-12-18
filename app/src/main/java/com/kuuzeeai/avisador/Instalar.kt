@@ -10,6 +10,15 @@ object Instalar {
     private fun carpeta(ctx: Context) = File(ctx.cacheDir, "apk")
     fun contar(ctx: Context): Int = carpeta(ctx).listFiles()?.size ?: 0
     fun bajado(ctx: Context, repo: String): Long = ctx.getSharedPreferences("bajados", Context.MODE_PRIVATE).getLong(repo, 0L)
+    /** Instala el primer archivo vigente de una ejecución. */
+    fun ultima(ctx: Context, repo: String, run: Long): String? {
+        val a = org.json.JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$run/artifacts")).getJSONArray("artifacts")
+        for (k in 0 until a.length()) {
+            val o = a.getJSONObject(k)
+            if (!o.optBoolean("expired")) return bajar(ctx, repo, o.getLong("id"), o.optString("name", "app"), run)
+        }
+        return "No hay archivo para instalar"
+    }
     fun limpiar(ctx: Context) { carpeta(ctx).deleteRecursively() }
 
     /** Baja el artefacto, saca el .apk y abre el instalador. Devuelve el error o null si todo bien. */

@@ -35,3 +35,7 @@ Puntos naranjas quitados (prueba).
 Una sola notificación: la fija del Watcher muestra 'Vigilando' en reposo y repo+% al compilar. Watcher solo corre con la app abierta (se detiene al quitarla de recientes, no arranca con el teléfono), consulta cada 30 s y solo los repos activos mientras compila. Sin probar.
 Tarjeta metálica de Gallery (TarjetaPerfil.kt, TarjetaCuenta) arriba de Repos: cuenta GitHub (/user), 'Repos N · M compilando'. Sin probar.
 Repos: sin barra ni título; engranaje fino dentro de la tarjeta; texto 'Repositorios N' (y 'Repos N · M compilando' al compilar); orden por última ejecución o push (el cuadro grande es el más reciente). Sin probar.
+
+## Hecho (18 dic, noche 2)
+Extras.kt (Acc.post/codigo, Marcas). Ejecución: botón Cancelar compilación / Volver a compilar (POST cancel/rerun; el token necesita permiso de escritura en Actions). Repo: botón descarga en el cuadro (Instalar.ultima), mantener pulsado = menú Fijar / Ocultar / Descargar código (.zip a Descargas, con animación). Chips Todos/Fijados/Ocultos. Orden: el más reciente grande, luego fijados. Sin probar.
+Falta: widget, tendencia/duración.

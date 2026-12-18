@@ -2,6 +2,26 @@
 
 package com.kuuzeeai.avisador
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
+import android.widget.Toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.app.Activity
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
@@ -247,7 +267,12 @@ fun Conectar(alConectar: (String) -> Unit, alVolver: (() -> Unit)?) {
 }
 
 @Composable
-private fun CuadroRepo(r: Repo, i: Int, alTocar: () -> Unit) {
+class AccRepo(val oculto: Boolean, val fijar: () -> Unit, val ocultar: () -> Unit, val codigo: () -> Unit, val instalar: () -> Unit)
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CuadroRepo(r: Repo, i: Int, fijo: Boolean, estado: Int, instalando: Boolean, acc: AccRepo, alTocar: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
     val c = MaterialTheme.colorScheme
     val (fondo, tinta) = when (i % 3) {
         0 -> Pair(c.primaryContainer, c.onPrimaryContainer)
@@ -263,13 +288,32 @@ private fun CuadroRepo(r: Repo, i: Int, alTocar: () -> Unit) {
     val alto = if (i == 0) 200.dp else listOf(176, 224, 192, 240)[(i - 1) % 4].dp
     val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co)} · ${Gh.ago(r.creado)}") +
         "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")
-    Surface(onClick = alTocar, shape = RoundedCornerShape(36.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto)) {
+    Surface(shape = RoundedCornerShape(36.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(36.dp)).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
         Box(Modifier.fillMaxSize()) {
+            if (r.co == "success" && r.id != 0L) {
+                FilledTonalIconButton(onClick = acc.instalar, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(40.dp).zIndex(1f)) {
+                    if (instalando) LoadingIndicator(Modifier.size(24.dp)) else Icon(painterResource(R.drawable.ic_descargar), "Instalar la última", Modifier.size(20.dp))
+                }
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text(if (fijo) "Quitar de fijados" else "Fijar arriba") }, onClick = { menu = false; acc.fijar() })
+                DropdownMenuItem(text = { Text(if (acc.oculto) "Mostrar de nuevo" else "Ocultar") }, onClick = { menu = false; acc.ocultar() })
+                DropdownMenuItem(text = { Text("Descargar código (.zip)") }, onClick = { menu = false; acc.codigo() })
+            }
+            AnimatedVisibility(visible = estado != 0, enter = fadeIn() + scaleIn(spring(0.6f)), exit = fadeOut(), modifier = Modifier.zIndex(2f)) {
+                Box(Modifier.fillMaxSize().background(fondo.copy(alpha = 0.94f)), Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (estado == 1) LoadingIndicator(Modifier.size(64.dp))
+                        else Icon(painterResource(R.drawable.ic_check), null, Modifier.size(64.dp), tint = tinta)
+                        Text(if (estado == 1) "Descargando código…" else "Guardado en Descargas", color = tinta, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
             Box(Modifier.align(Alignment.BottomEnd).offset(x = 48.dp, y = 48.dp).size(150.dp).background(tinta.copy(alpha = 0.08f), blob))
             Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Insignia(r.st, r.co, 52.dp)
                 Column {
-                    Text(r.n.substringAfter('/'), style = MaterialTheme.typography.titleLargeEmphasized, color = tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text((if (fijo) "📌 " else "") + r.n.substringAfter('/'), style = MaterialTheme.typography.titleLargeEmphasized, color = tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(sub, style = MaterialTheme.typography.bodySmall, color = tinta.copy(alpha = 0.75f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -284,6 +328,13 @@ fun Repos(
     alRefrescar: () -> Unit, alAbrir: (Repo) -> Unit, alAjustes: () -> Unit
 ) {
     val c = MaterialTheme.colorScheme
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var fijos by remember { mutableStateOf(Marcas.cargar(ctx, "fijos")) }
+    var ocultos by remember { mutableStateOf(Marcas.cargar(ctx, "ocultos")) }
+    var filtro by remember { mutableStateOf(0) }
+    var descargas by remember { mutableStateOf(mapOf<String, Int>()) }
+    var instalando by remember { mutableStateOf(setOf<String>()) }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.statusBarsPadding())
         PullToRefreshBox(isRefreshing = refrescando, onRefresh = alRefrescar, modifier = Modifier.weight(1f)) {
@@ -300,13 +351,51 @@ fun Repos(
                     if (error != null) item(span = StaggeredGridItemSpan.FullLine) { Aviso(error, alRefrescar) }
                     if (repos != null) {
                         val m = repos.count { it.st.isNotEmpty() && it.st != "completed" }
-                        item(span = StaggeredGridItemSpan.FullLine) {
-                            TarjetaCuenta(repos.size, m, alAjustes)
+                        val visibles = repos.filter { it.n !in ocultos }
+                        val lista = when (filtro) {
+                            1 -> visibles.filter { it.n in fijos }
+                            2 -> repos.filter { it.n in ocultos }
+                            else -> visibles.firstOrNull()?.let { g -> listOf(g) + visibles.drop(1).sortedByDescending { it.n in fijos } } ?: visibles
+                        }
+                        item(span = StaggeredGridItemSpan.FullLine) { TarjetaCuenta(visibles.size, m, alAjustes) }
+                        if (fijos.isNotEmpty() || ocultos.isNotEmpty()) item(span = StaggeredGridItemSpan.FullLine) {
+                            Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(filtro == 0, { filtro = 0 }, { Text("Todos") })
+                                if (fijos.isNotEmpty()) FilterChip(filtro == 1, { filtro = 1 }, { Text("Fijados") })
+                                if (ocultos.isNotEmpty()) FilterChip(filtro == 2, { filtro = 2 }, { Text("Ocultos ${ocultos.size}") })
+                            }
                         }
                         items(
-                            count = repos.size, key = { repos[it].n },
-                            span = { if (it == 0) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }
-                        ) { i -> Entrada(i) { CuadroRepo(repos[i], i) { alAbrir(repos[i]) } } }
+                            count = lista.size, key = { lista[it].n },
+                            span = { if (it == 0 && filtro == 0) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }
+                        ) { i ->
+                            val r = lista[i]
+                            val acc = AccRepo(
+                                oculto = r.n in ocultos,
+                                fijar = { fijos = if (r.n in fijos) fijos - r.n else fijos + r.n; Marcas.guardar(ctx, "fijos", fijos) },
+                                ocultar = {
+                                    ocultos = if (r.n in ocultos) ocultos - r.n else ocultos + r.n; Marcas.guardar(ctx, "ocultos", ocultos)
+                                    if (ocultos.isEmpty() && filtro == 2) filtro = 0
+                                },
+                                codigo = {
+                                    if (descargas[r.n] == null) scope.launch {
+                                        descargas = descargas + (r.n to 1)
+                                        val e = withContext(Dispatchers.IO) { Acc.codigo(ctx, r.n) }
+                                        if (e == null) { descargas = descargas + (r.n to 2); delay(2200) } else Toast.makeText(ctx, e, Toast.LENGTH_LONG).show()
+                                        descargas = descargas - r.n
+                                    }
+                                },
+                                instalar = {
+                                    if (r.n !in instalando) scope.launch {
+                                        instalando = instalando + r.n
+                                        val e = withContext(Dispatchers.IO) { runCatching { Instalar.ultima(ctx, r.n, r.id) }.getOrElse { it.message ?: "Error" } }
+                                        instalando = instalando - r.n
+                                        if (e != null) Toast.makeText(ctx, e, Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            )
+                            Entrada(i) { CuadroRepo(r, if (filtro == 0) i else i + 1, r.n in fijos, descargas[r.n] ?: 0, r.n in instalando, acc) { alAbrir(r) } }
+                        }
                     }
                 }
             }

@@ -14,14 +14,7 @@ class InstalarActivity : Activity() {
         if (repo == null || run == 0L) { finish(); return }
         Toast.makeText(this, "Descargando…", Toast.LENGTH_SHORT).show()
         Thread {
-            var err: String? = "No hay archivo para instalar"
-            try {
-                val a = JSONObject(Gh.get(this, "/repos/$repo/actions/runs/$run/artifacts")).getJSONArray("artifacts")
-                for (k in 0 until a.length()) {
-                    val o = a.getJSONObject(k)
-                    if (!o.optBoolean("expired")) { err = Instalar.bajar(this, repo, o.getLong("id"), o.optString("name", "app"), run); break }
-                }
-            } catch (e: Exception) { err = e.message ?: "Error" }
+            val err: String? = try { Instalar.ultima(this, repo, run) } catch (e: Exception) { e.message ?: "Error" }
             runOnUiThread {
                 if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
                 finish()
