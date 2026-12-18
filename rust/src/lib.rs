@@ -48,12 +48,12 @@ fn repos(token: &str) -> Result<String, String> {
 
 /// Baja un artefacto (zip) a `dest`. La redirección se sigue sin el token.
 fn descargar(token: &str, repo: &str, id: &str, dest: &str) -> Result<String, String> {
-    let r = ureq::get(&format!("https://api.github.com/repos/{}/actions/artifacts/{}/zip", repo, id))
+    let agente = ureq::AgentBuilder::new().redirects(0).build();
+    let r = agente.get(&format!("https://api.github.com/repos/{}/actions/artifacts/{}/zip", repo, id))
         .set("Authorization", &format!("Bearer {}", token))
         .set("Accept", "application/vnd.github+json")
         .set("X-GitHub-Api-Version", "2022-11-28")
         .set("User-Agent", "avisador")
-        .redirects(0)
         .timeout(Duration::from_secs(30))
         .call();
     let resp = match r {
