@@ -1,0 +1,34 @@
+package com.kuuzeeai.avisador
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.graphics.drawable.Icon
+
+object Notif {
+    /** progress: 0-100 / -1 sin porcentaje = aviso en curso con barra; null = aviso final. Al tocarlo abre la ejecución en la app. */
+    fun post(c: Context, id: Int, title: String, text: String, progress: Int?, repo: String, run: Long) {
+        val m = c.getSystemService(NotificationManager::class.java)
+        m.createNotificationChannel(NotificationChannel("avisos", "Avisos", NotificationManager.IMPORTANCE_HIGH))
+        val pi = PendingIntent.getActivity(
+            c, id,
+            Intent(c, MainActivity::class.java).putExtra("repo", repo).putExtra("run", run)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val b = Notification.Builder(c, "avisos")
+            .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .addExtras(android.os.Bundle().apply {
+                putParcelable("miui.appIcon", Icon.createWithResource(c, R.drawable.ic_icono_github))
+            })
+        if (progress != null) b.setProgress(100, progress.coerceIn(0, 100), progress < 0).setOngoing(true).setOnlyAlertOnce(true)
+        m.notify(id, b.build())
+    }
+}
