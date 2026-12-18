@@ -33,3 +33,4 @@ Idea pendiente: quitar el Watcher; avisar desde el workflow (FCM/ntfy) al termin
 Firebase/FCM probado y descartado (llegaba igual de tarde): vuelve el Watcher. Secreto FCM_KEY sigue en el repo, sin uso. El botón Instalar del aviso abre InstalarActivity (translúcida): baja el APK y abre el instalador sin mostrar la app. Sin probar.
 Puntos naranjas quitados (prueba).
 Una sola notificación: la fija del Watcher muestra 'Vigilando' en reposo y repo+% al compilar. Watcher solo corre con la app abierta (se detiene al quitarla de recientes, no arranca con el teléfono), consulta cada 30 s y solo los repos activos mientras compila. Sin probar.
+Tarjeta metálica de Gallery (TarjetaPerfil.kt, TarjetaCuenta) arriba de Repos: cuenta GitHub (/user), 'Repos N · M compilando'. Sin probar.

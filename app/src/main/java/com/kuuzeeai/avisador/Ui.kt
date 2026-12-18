@@ -304,11 +304,7 @@ fun Repos(
                     if (repos != null) {
                         val m = repos.count { it.st.isNotEmpty() && it.st != "completed" }
                         item(span = StaggeredGridItemSpan.FullLine) {
-                            Text(
-                                "${repos.size} repositorios" + if (m > 0) " · $m compilando" else "",
-                                style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 8.dp, bottom = 2.dp)
-                            )
+                            TarjetaCuenta(repos.size, m)
                         }
                         items(
                             count = repos.size, key = { repos[it].n },
