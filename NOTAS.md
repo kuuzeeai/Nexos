@@ -8,3 +8,4 @@ Firma fija: secrets KEYSTORE_B64/KEYSTORE_PASSWORD; copia en ~/.claude-keys/avis
 18 dic: icono igual que Gallery: github.png (del usuario) como fondo del adaptativo (mipmap-anydpi, foreground transparente, sin PNG por densidad) y como setLargeIcon. Sin probar.
 18 dic: no es adb (Gallery tambien por adb). Prueba: setSmallIcon framework como Gallery y sin setLargeIcon. Sin probar.
 18 dic: icono = imagen original completa (fondo blanco + foreground inset 17%) para que app y aviso se vean igual. Sin probar.
+18 dic: tras reinstalar limpio seguia mal (aviso: gato grande, sin fondo blanco; no era cache). Icono ya NO adaptativo: mipmap-nodpi/ic_launcher.xml = bitmap de github.png. Sin probar.
