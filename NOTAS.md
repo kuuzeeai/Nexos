@@ -7,3 +7,4 @@ Firma fija: secrets KEYSTORE_B64/KEYSTORE_PASSWORD; copia en ~/.claude-keys/avis
 18 dic: icono adaptativo (mipmap-anydpi-v26 con foreground+monochrome) porque HyperOS seguia mostrando robot con el PNG plano. vigilar.sh: titulo 'Compilacion NOM'. Sin probar.
 18 dic: icono igual que Gallery: github.png (del usuario) como fondo del adaptativo (mipmap-anydpi, foreground transparente, sin PNG por densidad) y como setLargeIcon. Sin probar.
 18 dic: no es adb (Gallery tambien por adb). Prueba: setSmallIcon framework como Gallery y sin setLargeIcon. Sin probar.
+18 dic: icono = imagen original completa (fondo blanco + foreground inset 17%) para que app y aviso se vean igual. Sin probar.
