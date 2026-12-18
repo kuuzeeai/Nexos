@@ -34,3 +34,4 @@ Firebase/FCM probado y descartado (llegaba igual de tarde): vuelve el Watcher. S
 Puntos naranjas quitados (prueba).
 Una sola notificación: la fija del Watcher muestra 'Vigilando' en reposo y repo+% al compilar. Watcher solo corre con la app abierta (se detiene al quitarla de recientes, no arranca con el teléfono), consulta cada 30 s y solo los repos activos mientras compila. Sin probar.
 Tarjeta metálica de Gallery (TarjetaPerfil.kt, TarjetaCuenta) arriba de Repos: cuenta GitHub (/user), 'Repos N · M compilando'. Sin probar.
+Repos: sin barra ni título; engranaje fino dentro de la tarjeta; texto 'Repositorios N' (y 'Repos N · M compilando' al compilar); orden por última ejecución o push (el cuadro grande es el más reciente). Sin probar.

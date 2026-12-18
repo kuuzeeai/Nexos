@@ -28,7 +28,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,7 +87,7 @@ object CuentaGh {
  * inclina con el dedo. Muestra la cuenta de GitHub, cuántos repos hay y cuántos están compilando.
  */
 @Composable
-fun TarjetaCuenta(repos: Int, compilando: Int, modifier: Modifier = Modifier) {
+fun TarjetaCuenta(repos: Int, compilando: Int, alAjustes: () -> Unit, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
     var login by remember { mutableStateOf(CuentaGh.login) }
     var nombre by remember { mutableStateOf(CuentaGh.nombre) }
@@ -168,6 +172,15 @@ fun TarjetaCuenta(repos: Int, compilando: Int, modifier: Modifier = Modifier) {
                 }
             }
     ) {
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 58.dp).size(30.dp)
+                .clip(CircleShape).background(Color.White.copy(alpha = 0.45f))
+                .border(0.8.dp, Color(0xFF6B6D75).copy(alpha = 0.6f), CircleShape)
+                .clickable { alAjustes() },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(painterResource(R.drawable.ic_ajustes), "Ajustes", Modifier.size(16.dp), tint = Color(0xFF3B3D45))
+        }
         Row(
             Modifier.fillMaxSize().padding(start = 20.dp, end = 54.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -188,7 +201,7 @@ fun TarjetaCuenta(repos: Int, compilando: Int, modifier: Modifier = Modifier) {
                     if (login.isNotEmpty()) Text("@$login", fontSize = 13.sp, color = Color(0xFF3B3D45), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text(
-                    "Repos $repos" + if (compilando > 0) " · $compilando compilando" else "",
+                    if (compilando > 0) "Repos $repos · $compilando compilando" else "Repositorios $repos",
                     fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
                     color = if (compilando > 0) Color(0xFF1565C0) else Color(0xFF3B3D45), maxLines = 1
                 )

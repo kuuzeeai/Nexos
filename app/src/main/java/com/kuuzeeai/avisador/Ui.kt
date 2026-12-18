@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -99,7 +100,7 @@ fun parseRepos(s: String): List<Repo> {
         val o = a.getJSONObject(it)
         Repo(o.str("n"), o.optBoolean("p"), o.str("d"), o.str("l"), o.str("t"),
             o.str("s"), o.str("c"), o.str("b"), o.str("h"), o.str("u"), o.optLong("i"))
-    }
+    }.sortedByDescending { maxOf(it.creado, it.pushed) }
 }
 
 @Composable
@@ -284,11 +285,7 @@ fun Repos(
 ) {
     val c = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
-        Barra("Repositorios") {
-            FilledTonalIconButton(onClick = alAjustes, modifier = Modifier.size(52.dp)) {
-                Icon(painterResource(R.drawable.ic_ajustes), contentDescription = "Ajustes")
-            }
-        }
+        Box(Modifier.statusBarsPadding())
         PullToRefreshBox(isRefreshing = refrescando, onRefresh = alRefrescar, modifier = Modifier.weight(1f)) {
             if (repos == null && error == null) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
@@ -304,7 +301,7 @@ fun Repos(
                     if (repos != null) {
                         val m = repos.count { it.st.isNotEmpty() && it.st != "completed" }
                         item(span = StaggeredGridItemSpan.FullLine) {
-                            TarjetaCuenta(repos.size, m)
+                            TarjetaCuenta(repos.size, m, alAjustes)
                         }
                         items(
                             count = repos.size, key = { repos[it].n },
