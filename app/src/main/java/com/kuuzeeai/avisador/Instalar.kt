@@ -1,0 +1,38 @@
+package com.kuuzeeai.avisador
+
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.FileProvider
+import java.io.File
+import java.util.zip.ZipInputStream
+
+object Instalar {
+    /** Baja el artefacto, saca el .apk y abre el instalador. Devuelve el error o null si todo bien. */
+    fun bajar(ctx: Context, repo: String, id: Long, nombre: String): String? {
+        val dir = File(ctx.cacheDir, "apk").apply { deleteRecursively(); mkdirs() }
+        val zip = File(dir, "a.zip")
+        val r = Core.descargar(Gh.token(ctx), repo, id.toString(), zip.path)
+        if (r.startsWith("ERR:")) return r.drop(4)
+        var apk: File? = null
+        ZipInputStream(zip.inputStream()).use { z ->
+            var e = z.nextEntry
+            while (e != null) {
+                if (!e.isDirectory && e.name.endsWith(".apk")) {
+                    val f = File(dir, nombre.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".apk")
+                    f.outputStream().use { z.copyTo(it) }
+                    apk = f
+                    break
+                }
+                e = z.nextEntry
+            }
+        }
+        zip.delete()
+        val f = apk ?: return "El archivo no trae un .apk"
+        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".fp", f)
+        ctx.startActivity(
+            Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        return null
+    }
+}

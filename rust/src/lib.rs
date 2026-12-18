@@ -46,6 +46,30 @@ fn repos(token: &str) -> Result<String, String> {
     Ok(Value::Array(out).to_string())
 }
 
+/// Baja un artefacto (zip) a `dest`. La redirección se sigue sin el token.
+fn descargar(token: &str, repo: &str, id: &str, dest: &str) -> Result<String, String> {
+    let r = ureq::get(&format!("https://api.github.com/repos/{}/actions/artifacts/{}/zip", repo, id))
+        .set("Authorization", &format!("Bearer {}", token))
+        .set("Accept", "application/vnd.github+json")
+        .set("X-GitHub-Api-Version", "2022-11-28")
+        .set("User-Agent", "avisador")
+        .redirects(0)
+        .timeout(Duration::from_secs(30))
+        .call();
+    let resp = match r {
+        Ok(x) => x,
+        Err(ureq::Error::Status(c, x)) if (300..400).contains(&c) => x,
+        Err(ureq::Error::Status(404, _)) => return Err("Archivo no encontrado o vencido".into()),
+        Err(ureq::Error::Status(c, _)) => return Err(format!("GitHub respondió {}", c)),
+        Err(_) => return Err("Sin conexión".into()),
+    };
+    let url = resp.header("location").ok_or("Sin enlace de descarga")?.to_string();
+    let r2 = ureq::get(&url).timeout(Duration::from_secs(300)).call().map_err(|_| "La descarga falló".to_string())?;
+    let mut f = std::fs::File::create(dest).map_err(|e| e.to_string())?;
+    std::io::copy(&mut r2.into_reader(), &mut f).map_err(|e| e.to_string())?;
+    Ok("OK".into())
+}
+
 fn salida(env: &mut JNIEnv, r: Result<String, String>) -> jstring {
     let s = match r { Ok(s) => s, Err(e) => format!("ERR:{}", e) };
     env.new_string(s).unwrap().into_raw()
@@ -68,4 +92,14 @@ pub extern "system" fn Java_com_kuuzeeai_avisador_Core_repos(mut env: JNIEnv, _c
     let t = texto(&mut env, &token);
     let r = repos(&t);
     salida(&mut env, r)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_avisador_Core_descargar(mut env: JNIEnv, _c: JClass, token: JString, repo: JString, id: JString, dest: JString) -> jstring {
+    let t = texto(&mut env, &token);
+    let r = texto(&mut env, &repo);
+    let i = texto(&mut env, &id);
+    let d = texto(&mut env, &dest);
+    let res = descargar(&t, &r, &i, &d);
+    salida(&mut env, res)
 }

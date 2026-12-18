@@ -2,6 +2,7 @@
 
 package com.kuuzeeai.avisador
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,40 +18,49 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 data class Ej(val id: Long, val titulo: String, val sub: String, val st: String, val co: String)
 data class Paso(val n: String, val st: String, val co: String, val dur: String)
 data class Trabajo(val n: String, val st: String, val co: String, val dur: String, val pasos: List<Paso>)
-data class Detalle(val titulo: String, val sub: String, val st: String, val co: String, val prog: Int, val trabajos: List<Trabajo>)
+data class Art(val id: Long, val n: String, val tam: Long, val exp: Boolean)
+data class Detalle(val titulo: String, val sub: String, val st: String, val co: String, val prog: Int, val trabajos: List<Trabajo>, val arts: List<Art> = emptyList())
 
 private fun parseRuns(s: String): List<Ej> {
     val a = JSONObject(s).getJSONArray("workflow_runs")
@@ -59,6 +69,14 @@ private fun parseRuns(s: String): List<Ej> {
         Ej(o.getLong("id"), o.str("display_title"),
             "${o.str("name")} #${o.optInt("run_number")} · ${o.str("head_branch")} · ${Gh.ago(o.str("created_at"))}",
             o.str("status"), o.str("conclusion"))
+    }
+}
+
+private fun parseArts(s: String): List<Art> {
+    val a = JSONObject(s).getJSONArray("artifacts")
+    return (0 until a.length()).map {
+        val o = a.getJSONObject(it)
+        Art(o.getLong("id"), o.str("name"), o.optLong("size_in_bytes"), o.optBoolean("expired"))
     }
 }
 
@@ -75,6 +93,36 @@ private fun parseDetalle(run: JSONObject, jobs: JSONObject): Detalle {
     }
     return Detalle(run.str("display_title"), "${run.str("name")} #${run.optInt("run_number")} · ${run.str("head_branch")}",
         run.str("status"), run.str("conclusion"), Gh.progress(jobs), ts)
+}
+
+@Composable
+private fun FilaArchivo(repo: String, a: Art) {
+    val ctx = LocalContext.current
+    val c = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    var estado by remember { mutableStateOf<String?>(null) }
+    var bajando by remember { mutableStateOf(false) }
+    Surface(shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).background(c.tertiaryContainer, MaterialShapes.Cookie6Sided.toShape()), Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_descargar), null, tint = c.onTertiaryContainer)
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+                Text(a.n, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    estado ?: if (a.exp) "Vencido" else String.format(java.util.Locale.US, "%.1f MB", a.tam / 1048576.0),
+                    style = MaterialTheme.typography.bodySmall, color = if (estado != null) c.error else c.onSurfaceVariant
+                )
+            }
+            if (!a.exp) FilledTonalButton(onClick = {
+                if (!bajando) scope.launch {
+                    bajando = true; estado = null
+                    estado = withContext(Dispatchers.IO) { runCatching { Instalar.bajar(ctx, repo, a.id, a.n) }.getOrElse { it.message ?: "Error" } }
+                    bajando = false
+                }
+            }) { if (bajando) LoadingIndicator(Modifier.size(24.dp)) else Text("Instalar") }
+        }
+    }
 }
 
 @Composable
@@ -128,7 +176,10 @@ fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
     LaunchedEffect(id) {
         while (true) {
             val r = withContext(Dispatchers.IO) {
-                runCatching { parseDetalle(JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$id")), JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$id/jobs"))) }
+                runCatching {
+                    val det = parseDetalle(JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$id")), JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$id/jobs")))
+                    if (det.st == "completed") det.copy(arts = runCatching { parseArts(Gh.get(ctx, "/repos/$repo/actions/runs/$id/artifacts")) }.getOrDefault(emptyList())) else det
+                }
             }
             r.onSuccess { d = it; error = null }.onFailure { error = it.message ?: "Error" }
             if (r.getOrNull()?.st == "completed") break
@@ -163,6 +214,10 @@ fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
                             }
                         }
                     }
+                }
+                if (x.arts.isNotEmpty()) {
+                    item { Text("Archivos", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(start = 8.dp, top = 8.dp)) }
+                    items(x.arts, key = { it.id }) { a -> FilaArchivo(repo, a) }
                 }
                 itemsIndexed(x.trabajos) { i, t ->
                     Entrada(i) {

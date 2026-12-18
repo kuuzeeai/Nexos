@@ -26,11 +26,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -226,7 +228,38 @@ fun Conectar(alConectar: (String) -> Unit, alVolver: (() -> Unit)?) {
     }
 }
 
-/** Pantalla principal: todos los repositorios con el estado de su última ejecución. */
+@Composable
+private fun CuadroRepo(r: Repo, i: Int, alTocar: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val (fondo, tinta) = when (i % 3) {
+        0 -> Pair(c.primaryContainer, c.onPrimaryContainer)
+        1 -> Pair(c.secondaryContainer, c.onSecondaryContainer)
+        else -> Pair(c.tertiaryContainer, c.onTertiaryContainer)
+    }
+    val blob = when (i % 4) {
+        0 -> MaterialShapes.Cookie12Sided
+        1 -> MaterialShapes.Cookie9Sided
+        2 -> MaterialShapes.SoftBurst
+        else -> MaterialShapes.Sunny
+    }.toShape()
+    val alto = if (i == 0) 200.dp else listOf(176, 224, 192, 240)[(i - 1) % 4].dp
+    val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co)} · ${Gh.ago(r.creado)}") +
+        "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")
+    Surface(onClick = alTocar, shape = RoundedCornerShape(36.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto)) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.align(Alignment.BottomEnd).offset(x = 48.dp, y = 48.dp).size(150.dp).background(tinta.copy(alpha = 0.08f), blob))
+            Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Insignia(r.st, r.co, 52.dp)
+                Column {
+                    Text(r.n.substringAfter('/'), style = MaterialTheme.typography.titleLargeEmphasized, color = tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(sub, style = MaterialTheme.typography.bodySmall, color = tinta.copy(alpha = 0.75f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/** Pantalla principal: repositorios como cuadros, con el estado de su última ejecución. */
 @Composable
 fun Repos(
     repos: List<Repo>?, error: String?, refrescando: Boolean,
@@ -249,29 +282,27 @@ fun Repos(
             if (repos == null && error == null) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
             } else {
-                LazyColumn(
-                    Modifier.fillMaxSize(),
+                LazyVerticalStaggeredGrid(
+                    columns = StaggeredGridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalItemSpacing = 12.dp,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (error != null) item { Aviso(error, alRefrescar) }
+                    if (error != null) item(span = StaggeredGridItemSpan.FullLine) { Aviso(error, alRefrescar) }
                     if (repos != null) {
                         val m = repos.count { it.st.isNotEmpty() && it.st != "completed" }
-                        item {
+                        item(span = StaggeredGridItemSpan.FullLine) {
                             Text(
                                 "${repos.size} repositorios" + if (m > 0) " · $m compilando" else "",
                                 style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)
+                                modifier = Modifier.padding(start = 8.dp, bottom = 2.dp)
                             )
                         }
-                        itemsIndexed(repos, key = { _, r -> r.n }) { i, r ->
-                            Entrada(i) {
-                                val sub = if (r.st.isEmpty()) "Sin ejecuciones de Actions"
-                                else "${Gh.label(r.st, r.co)} · ${r.branch} · ${Gh.ago(r.creado)}"
-                                val l3 = listOf(if (r.priv) "Privado" else "Público", r.lang, "push ${Gh.ago(r.pushed)}").filter { it.isNotEmpty() }.joinToString(" · ")
-                                Fila(r.st, r.co, r.n.substringAfter('/'), (if (r.titulo.isNotEmpty()) r.titulo + "\n" else "") + sub + "\n" + l3) { alAbrir(r) }
-                            }
-                        }
+                        items(
+                            count = repos.size, key = { repos[it].n },
+                            span = { if (it == 0) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }
+                        ) { i -> Entrada(i) { CuadroRepo(repos[i], i) { alAbrir(repos[i]) } } }
                     }
                 }
             }
