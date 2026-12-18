@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape android:shape="rectangle"><solid android:color="#000000" /></shape></item>
+    <item>
+        <shape android:shape="rectangle"><size android:width="192dp" android:height="192dp" /><solid android:color="#000000" /></shape>
+    </item>
     <item>
         <inset android:insetLeft="8%" android:insetTop="8%" android:insetRight="8%" android:insetBottom="8%">
-            <shape android:shape="rectangle"><solid android:color="#00C000" /></shape>
+            <shape android:shape="rectangle"><size android:width="192dp" android:height="192dp" /><solid android:color="#00C000" /></shape>
         </inset>
     </item>
     <item>
         <inset android:insetLeft="40%" android:insetTop="40%" android:insetRight="40%" android:insetBottom="40%">
-            <shape android:shape="rectangle"><solid android:color="#FFFFFF" /></shape>
+            <shape android:shape="rectangle"><size android:width="192dp" android:height="192dp" /><solid android:color="#FFFFFF" /></shape>
         </inset>
     </item>
 </layer-list>
