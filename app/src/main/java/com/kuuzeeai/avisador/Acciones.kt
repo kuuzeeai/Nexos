@@ -240,9 +240,9 @@ fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
             if (l != null && l.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text("Este repositorio no tiene ejecuciones de Actions.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
             if (l != null) gridItemsIndexed(
                 l, key = { _, e -> e.id },
-                span = { _, e -> if (e.st != "completed") GridItemSpan(maxLineSpan) else GridItemSpan(1) }
+                span = { i, e -> if (i == 0 || e.st != "completed") GridItemSpan(maxLineSpan) else GridItemSpan(1) }
             ) { i, e ->
-                Entrada(i) { CuadroEjecucion(e, i, e.st != "completed") { alAbrir(e.id) } }
+                Entrada(i) { CuadroEjecucion(e, i, i == 0 || e.st != "completed") { alAbrir(e.id) } }
             }
         }
     }

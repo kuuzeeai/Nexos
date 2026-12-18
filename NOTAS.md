@@ -26,3 +26,7 @@ Compilar y probar (push hecho, sin ver resultado). Pulir pantallas de ejecucione
 
 ## Probar
 Instalar APK de Actions -> pegar token (fine-grained: Actions+Metadata lectura, o clásico repo) -> ver repos -> tocar uno.
+
+## Hecho (18 dic, tarde)
+Última ejecución de cada repo sale en cuadro grande. Watcher ya no avisa al empezar (solo al terminar). Aviso "Terminó ✓" tiene botón Instalar (abre la app, baja el APK y abre el instalador). Sin probar.
+Idea pendiente: quitar el Watcher; avisar desde el workflow (FCM/ntfy) al terminar.

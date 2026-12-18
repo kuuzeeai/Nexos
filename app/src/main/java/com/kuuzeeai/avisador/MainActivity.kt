@@ -1,6 +1,7 @@
 package com.kuuzeeai.avisador
 
 import android.content.Intent
+import org.json.JSONObject
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -101,6 +102,19 @@ class MainActivity : ComponentActivity() {
         try { startForegroundService(Intent(this, Watcher::class.java)) } catch (e: Exception) {}
         val r = i?.getStringExtra("repo")
         val id = i?.getLongExtra("run", 0L) ?: 0L
+        if (r != null && id != 0L && i?.getBooleanExtra("instalar", false) == true) {
+            i?.removeExtra("instalar")
+            val app = applicationContext
+            Thread {
+                try {
+                    val a = JSONObject(Gh.get(app, "/repos/$r/actions/runs/$id/artifacts")).getJSONArray("artifacts")
+                    for (k in 0 until a.length()) {
+                        val o = a.getJSONObject(k)
+                        if (!o.optBoolean("expired")) { Instalar.bajar(app, r, o.getLong("id"), o.optString("name", "app")); break }
+                    }
+                } catch (e: Exception) {}
+            }.start()
+        }
         if (r != null && id != 0L) nav = PRun(r, id) else if (nav is PToken) nav = PRepos
     }
 }
