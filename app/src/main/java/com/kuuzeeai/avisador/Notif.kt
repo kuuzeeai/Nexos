@@ -10,7 +10,7 @@ import android.graphics.drawable.Icon
 
 object Notif {
     /** progress: 0-100 / -1 sin porcentaje = aviso en curso con barra; null = aviso final. Al tocarlo abre la ejecución en la app. */
-    fun post(c: Context, id: Int, title: String, text: String, progress: Int?, repo: String, run: Long, instalar: Boolean = false) {
+    fun post(c: Context, id: Int, title: String, text: String, progress: Int?, repo: String, run: Long, instalar: Boolean = false, fin: String? = null) {
         val m = c.getSystemService(NotificationManager::class.java)
         m.createNotificationChannel(NotificationChannel("avisos", "Avisos", NotificationManager.IMPORTANCE_HIGH))
         val pi = PendingIntent.getActivity(
@@ -25,6 +25,7 @@ object Notif {
             .setContentText(text)
             .setContentIntent(pi)
             .setAutoCancel(true)
+            .setColor(when (fin) { null -> 0xFF1E88E5.toInt(); "success" -> 0xFF2E7D32.toInt(); "cancelled" -> 0xFF757575.toInt(); else -> 0xFFC62828.toInt() })
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(if (progress != null) Notification.CATEGORY_PROGRESS else Notification.CATEGORY_STATUS)
             .addExtras(android.os.Bundle().apply {

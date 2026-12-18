@@ -116,13 +116,16 @@ class Watcher : Service() {
                     val repoCorto = r.substringAfter('/')
                     if (st != "completed") {
                         enCurso = true
-                    } else if (prev != "completed" && (prev != null || (iniciado && ahora - Gh.time(o.str("created_at")) < 300000))) {
+                        var p = -1
+                        try { p = Gh.progress(JSONObject(Gh.get(this, "/repos/$r/actions/runs/$id/jobs"))) } catch (e: Exception) {}
+                        Notif.post(this, nid(id), repoCorto, "Compilando: ${if (p >= 0) "$p%" else "…"} · $titulo", p, r, id)
+                    } else if (prev != "completed" && (prev != null || ahora - Gh.time(o.str("created_at")) < 300000)) {
                         val t = when (o.str("conclusion")) {
-                            "success" -> "Terminó ✓ "
-                            "cancelled" -> "Cancelado ⊘ "
-                            else -> "Falló ✕ "
+                            "success" -> "Compilación exitosa ✓ "
+                            "cancelled" -> "Compilación cancelada ⊘ "
+                            else -> "Falló la compilación ✕ "
                         }
-                        Notif.post(this, nid(id), repoCorto, t + titulo, null, r, id, o.str("conclusion") == "success")
+                        Notif.post(this, nid(id), repoCorto, t + titulo, null, r, id, o.str("conclusion") == "success", o.str("conclusion"))
                     }
                     visto[id] = st
                 }
