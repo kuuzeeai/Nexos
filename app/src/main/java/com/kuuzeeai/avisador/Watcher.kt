@@ -140,6 +140,6 @@ class Watcher : Service() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        
+        if (Gh.token(c).isNotEmpty()) try { c.startForegroundService(Intent(c, Watcher::class.java)) } catch (e: Exception) {}
     }
 }

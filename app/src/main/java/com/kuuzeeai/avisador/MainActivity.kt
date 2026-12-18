@@ -99,8 +99,7 @@ class MainActivity : ComponentActivity() {
     private fun route(i: Intent?) {
         if (!Intro.hecha(this)) { nav = PIntro; return }
         if (Gh.token(this).isEmpty()) { nav = PToken; return }
-        try { stopService(Intent(this, Watcher::class.java)) } catch (e: Exception) {}
-        try { com.google.firebase.messaging.FirebaseMessaging.getInstance().subscribeToTopic("actions") } catch (e: Exception) {}
+        try { startForegroundService(Intent(this, Watcher::class.java)) } catch (e: Exception) {}
         val r = i?.getStringExtra("repo")
         val id = i?.getLongExtra("run", 0L) ?: 0L
         if (r != null && id != 0L && i?.getBooleanExtra("instalar", false) == true) {
