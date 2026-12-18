@@ -62,11 +62,13 @@ data object PToken : Pant
 data object PRepos : Pant
 data object PAjustes : Pant
 data object PApariencia : Pant
+data object PIa : Pant
+data class PProv(val id: String) : Pant
 data class PRuns(val repo: String) : Pant
 data class PRun(val repo: String, val id: Long) : Pant
 
 private fun atras(p: Pant): Pant = when (p) {
-    is PRun -> PRuns(p.repo); is PRuns -> PRepos; PApariencia -> PAjustes; PAjustes -> PRepos; PToken -> PAjustes; PRepos -> PRepos; PIntro -> PIntro
+    is PRun -> PRuns(p.repo); PIa -> PAjustes; is PProv -> PIa; is PRuns -> PRepos; PApariencia -> PAjustes; PAjustes -> PRepos; PToken -> PAjustes; PRepos -> PRepos; PIntro -> PIntro
 }
 
 /** Pantallas desde la raíz hasta [p], para que "atrás" funcione aunque se abra directo (p. ej. desde un aviso). */
@@ -221,7 +223,9 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                         alAbrir = { ir(PRuns(it.n)) },
                         alAjustes = { ir(PAjustes) }
                     )
-                    PAjustes -> Ajustes({ ir(PRepos) }, { ir(PApariencia) }, { ir(PToken) })
+                    PAjustes -> Ajustes({ ir(PRepos) }, { ir(PApariencia) }, { ir(PToken) }, { ir(PIa) })
+                    PIa -> PantallaIa({ ir(PAjustes) }) { ir(PProv(it)) }
+                    is PProv -> PantallaProveedor(p.id) { ir(PIa) }
                     PApariencia -> PantallaApariencia { ir(PAjustes) }
                     is PRuns -> Ejecuciones(p.repo, { ir(PRepos) }) { ir(PRun(p.repo, it)) }
                     is PRun -> Ejecucion(p.repo, p.id) { ir(PRuns(p.repo)) }

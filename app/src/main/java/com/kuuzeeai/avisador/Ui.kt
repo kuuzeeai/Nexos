@@ -12,6 +12,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.runtime.rememberCoroutineScope
@@ -258,11 +260,11 @@ fun Conectar(alConectar: (String) -> Unit, alVolver: (() -> Unit)?) {
     }
 }
 
-class AccRepo(val oculto: Boolean, val fijar: () -> Unit, val ocultar: () -> Unit, val codigo: () -> Unit, val instalar: () -> Unit)
+class AccRepo(val codigo: () -> Unit, val instalar: () -> Unit)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CuadroRepo(r: Repo, i: Int, fijo: Boolean, estado: Int, instalando: Boolean, acc: AccRepo, alTocar: () -> Unit) {
+private fun CuadroRepo(r: Repo, i: Int, estado: Int, instalando: Boolean, acc: AccRepo, alTocar: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val c = MaterialTheme.colorScheme
     val (fondo, tinta) = when (i % 3) {
@@ -282,14 +284,21 @@ private fun CuadroRepo(r: Repo, i: Int, fijo: Boolean, estado: Int, instalando: 
     Surface(shape = RoundedCornerShape(36.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(36.dp)).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
         Box(Modifier.fillMaxSize()) {
             if (r.co == "success" && r.id != 0L) {
-                FilledTonalIconButton(onClick = acc.instalar, modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(40.dp).zIndex(1f)) {
-                    if (instalando) LoadingIndicator(Modifier.size(24.dp)) else Icon(painterResource(R.drawable.ic_descargar), "Instalar la última", Modifier.size(20.dp))
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(14.dp).size(46.dp).zIndex(1f)
+                        .clip(MaterialShapes.Cookie9Sided.toShape()).background(tinta.copy(alpha = 0.14f))
+                        .clickable(onClick = acc.instalar),
+                    Alignment.Center
+                ) {
+                    if (instalando) LoadingIndicator(Modifier.size(26.dp), color = tinta) else Icon(painterResource(R.drawable.ic_descargar), "Instalar la última", Modifier.size(22.dp), tint = tinta)
                 }
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text(if (fijo) "Quitar de fijados" else "Fijar arriba") }, onClick = { menu = false; acc.fijar() })
-                DropdownMenuItem(text = { Text(if (acc.oculto) "Mostrar de nuevo" else "Ocultar") }, onClick = { menu = false; acc.ocultar() })
-                DropdownMenuItem(text = { Text("Descargar código (.zip)") }, onClick = { menu = false; acc.codigo() })
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(28.dp), containerColor = c.surfaceContainerHighest, offset = DpOffset(20.dp, 0.dp)) {
+                DropdownMenuItem(
+                    text = { Text("Descargar código (.zip)", color = c.onSurface) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_descargar), null, Modifier.size(20.dp), tint = c.primary) },
+                    onClick = { menu = false; acc.codigo() }
+                )
             }
             AnimatedVisibility(visible = estado != 0, enter = fadeIn() + scaleIn(spring(0.6f)), exit = fadeOut(), modifier = Modifier.zIndex(2f)) {
                 Box(Modifier.fillMaxSize().background(fondo.copy(alpha = 0.94f)), Alignment.Center) {
@@ -304,7 +313,7 @@ private fun CuadroRepo(r: Repo, i: Int, fijo: Boolean, estado: Int, instalando: 
             Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Insignia(r.st, r.co, 52.dp)
                 Column {
-                    Text((if (fijo) "📌 " else "") + r.n.substringAfter('/'), style = MaterialTheme.typography.titleLargeEmphasized, color = tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(r.n.substringAfter('/'), style = MaterialTheme.typography.titleLargeEmphasized, color = tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(sub, style = MaterialTheme.typography.bodySmall, color = tinta.copy(alpha = 0.75f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -321,9 +330,6 @@ fun Repos(
     val c = MaterialTheme.colorScheme
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
-    var fijos by remember { mutableStateOf(Marcas.cargar(ctx, "fijos")) }
-    var ocultos by remember { mutableStateOf(Marcas.cargar(ctx, "ocultos")) }
-    var filtro by remember { mutableStateOf(0) }
     var descargas by remember { mutableStateOf(mapOf<String, Int>()) }
     var instalando by remember { mutableStateOf(setOf<String>()) }
     Column(Modifier.fillMaxSize()) {
@@ -342,32 +348,15 @@ fun Repos(
                     if (error != null) item(span = StaggeredGridItemSpan.FullLine) { Aviso(error, alRefrescar) }
                     if (repos != null) {
                         val m = repos.count { it.st.isNotEmpty() && it.st != "completed" }
-                        val visibles = repos.filter { it.n !in ocultos }
-                        val lista = when (filtro) {
-                            1 -> visibles.filter { it.n in fijos }
-                            2 -> repos.filter { it.n in ocultos }
-                            else -> visibles.firstOrNull()?.let { g -> listOf(g) + visibles.drop(1).sortedByDescending { it.n in fijos } } ?: visibles
-                        }
+                        val visibles = repos
+                        val lista = repos
                         item(span = StaggeredGridItemSpan.FullLine) { TarjetaCuenta(visibles.size, m, alAjustes) }
-                        if (fijos.isNotEmpty() || ocultos.isNotEmpty()) item(span = StaggeredGridItemSpan.FullLine) {
-                            Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(filtro == 0, { filtro = 0 }, { Text("Todos") })
-                                if (fijos.isNotEmpty()) FilterChip(filtro == 1, { filtro = 1 }, { Text("Fijados") })
-                                if (ocultos.isNotEmpty()) FilterChip(filtro == 2, { filtro = 2 }, { Text("Ocultos ${ocultos.size}") })
-                            }
-                        }
                         items(
                             count = lista.size, key = { lista[it].n },
-                            span = { if (it == 0 && filtro == 0) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }
+                            span = { if (it == 0) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }
                         ) { i ->
                             val r = lista[i]
                             val acc = AccRepo(
-                                oculto = r.n in ocultos,
-                                fijar = { fijos = if (r.n in fijos) fijos - r.n else fijos + r.n; Marcas.guardar(ctx, "fijos", fijos) },
-                                ocultar = {
-                                    ocultos = if (r.n in ocultos) ocultos - r.n else ocultos + r.n; Marcas.guardar(ctx, "ocultos", ocultos)
-                                    if (ocultos.isEmpty() && filtro == 2) filtro = 0
-                                },
                                 codigo = {
                                     if (descargas[r.n] == null) scope.launch {
                                         descargas = descargas + (r.n to 1)
@@ -385,7 +374,7 @@ fun Repos(
                                     }
                                 }
                             )
-                            Entrada(i) { CuadroRepo(r, if (filtro == 0) i else i + 1, r.n in fijos, descargas[r.n] ?: 0, r.n in instalando, acc) { alAbrir(r) } }
+                            Entrada(i) { CuadroRepo(r, i, descargas[r.n] ?: 0, r.n in instalando, acc) { alAbrir(r) } }
                         }
                     }
                 }

@@ -35,6 +35,18 @@ object Acc {
         }
     } catch (e: Exception) { e.message ?: "Error" }
 
+    /** POST con cuerpo JSON; devuelve la respuesta o lanza Exception con el motivo. */
+    fun enviar(c: Context, path: String, cuerpo: String): String {
+        val h = abrir(c, "https://api.github.com$path", "POST")
+        h.doOutput = true
+        h.setRequestProperty("Content-Type", "application/json")
+        h.outputStream.use { it.write(cuerpo.toByteArray(Charsets.UTF_8)) }
+        val code = h.responseCode
+        val txt = (if (code in 200..299) h.inputStream else h.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) throw Exception(if (code == 401 || code == 403 || code == 404) "Tu token necesita permiso de escritura en el contenido del repo" else "Error $code")
+        return txt
+    }
+
     /** Baja el código del repo (zip) a la carpeta Descargas. Devuelve null si salió bien o el error. */
     fun codigo(ctx: Context, repo: String): String? {
         if (Build.VERSION.SDK_INT < 29) return "Necesita Android 10 o superior"

@@ -1,0 +1,76 @@
+package com.kuuzeeai.avisador
+
+import android.content.Context
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** «Arreglar con IA»: manda el error y los archivos señalados al modelo elegido y sube su cambio en un solo commit. */
+object Arreglo {
+    class Cambio(val ruta: String, val buscar: String, val reemplazo: String)
+    class Propuesta(val resumen: String, val cambios: List<Cambio>, val nuevos: Map<String, String>, val rama: String, val sha: String)
+
+    private val RUTA = Regex("""([A-Za-z0-9_./-]+\.(?:kt|kts|rs|java|xml|yml|yaml|toml|gradle|json|py|js|ts)):(\d+)""")
+
+    private const val SISTEMA = "Eres un ingeniero que arregla errores de compilación. Responde SOLO con un objeto JSON, sin texto extra ni bloques de código: " +
+        "{\"resumen\":\"qué arreglas, en español, una o dos frases\",\"cambios\":[{\"ruta\":\"ruta exacta del archivo\",\"buscar\":\"texto EXACTO que existe una sola vez en el archivo\",\"reemplazo\":\"texto nuevo\"}]}. " +
+        "Haz el cambio mínimo y no toques nada más. Si no puedes arreglarlo con seguridad, devuelve cambios vacío y explica por qué en resumen."
+
+    /** Bloqueante: llamar fuera del hilo principal. Lanza Exception con el motivo en español. */
+    fun proponer(ctx: Context, repo: String, run: Long, f: Fallo): Propuesta {
+        val ref = Ia.activo(ctx)
+        if (ref.isBlank()) throw Exception("Primero conecta una IA en Ajustes")
+        val r = JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$run"))
+        val sha = r.str("head_sha")
+        val rama = r.str("head_branch")
+        val rutas = RUTA.findAll(f.completo).map { it.groupValues[1] }
+            .filter { !it.startsWith("/") && !it.startsWith("..") }.distinct().take(3).toList()
+        val archivos = LinkedHashMap<String, String>()
+        for (p in rutas) {
+            try {
+                val o = JSONObject(Gh.get(ctx, "/repos/$repo/contents/$p?ref=$sha"))
+                if (o.optLong("size") > 80000) continue
+                archivos[p] = String(Base64.decode(o.getString("content"), Base64.DEFAULT), Charsets.UTF_8)
+            } catch (e: Exception) {}
+        }
+        if (archivos.isEmpty()) throw Exception("No pude ubicar los archivos del error; este no se arregla solo")
+        val usuario = buildString {
+            append("Error de compilación del repo $repo:\n").append(f.completo.take(6000)).append("\n\nArchivos:\n")
+            for ((p, c) in archivos) append("\n=== ").append(p).append(" ===\n").append(c).append("\n")
+        }
+        val txt = Ia.chat(ctx, ref, SISTEMA, usuario)
+        val a = txt.indexOf('{'); val b = txt.lastIndexOf('}')
+        if (a < 0 || b <= a) throw Exception("La IA no devolvió un cambio válido")
+        val j = try { JSONObject(txt.substring(a, b + 1)) } catch (e: Exception) { throw Exception("La IA no devolvió un cambio válido") }
+        val arr = j.optJSONArray("cambios") ?: JSONArray()
+        val cambios = ArrayList<Cambio>()
+        val nuevos = LinkedHashMap(archivos)
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val ruta = o.str("ruta"); val buscar = o.str("buscar"); val nuevo = o.str("reemplazo")
+            val base = nuevos[ruta] ?: throw Exception("La IA tocó un archivo que no le mostré ($ruta)")
+            if (buscar.isEmpty() || base.split(buscar).size != 2) throw Exception("Un cambio propuesto no coincide con el archivo; intenta de nuevo")
+            nuevos[ruta] = base.replace(buscar, nuevo)
+            cambios.add(Cambio(ruta, buscar, nuevo))
+        }
+        return Propuesta(j.str("resumen"), cambios, nuevos, rama, sha)
+    }
+
+    /** Sube los cambios como un solo commit en la misma rama (lanza la compilación). Devuelve null si salió bien o el error. */
+    fun subir(ctx: Context, repo: String, p: Propuesta): String? = try {
+        val rutas = p.cambios.map { it.ruta }.toSet()
+        val adds = JSONArray()
+        for ((k, v) in p.nuevos) if (k in rutas) adds.put(JSONObject().put("path", k).put("contents", Base64.encodeToString(v.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)))
+        val input = JSONObject()
+            .put("branch", JSONObject().put("repositoryNameWithOwner", repo).put("branchName", p.rama))
+            .put("message", JSONObject().put("headline", "Arregla error de compilación (IA)").put("body", p.resumen))
+            .put("fileChanges", JSONObject().put("additions", adds))
+            .put("expectedHeadOid", p.sha)
+        val q = JSONObject()
+            .put("query", "mutation(\$input: CreateCommitOnBranchInput!){createCommitOnBranch(input:\$input){commit{oid}}}")
+            .put("variables", JSONObject().put("input", input))
+        val r = JSONObject(Acc.enviar(ctx, "/graphql", q.toString()))
+        val e = r.optJSONArray("errors")
+        if (e != null && e.length() > 0) e.getJSONObject(0).optString("message", "Error al subir") else null
+    } catch (e: Exception) { e.message ?: "Error" }
+}

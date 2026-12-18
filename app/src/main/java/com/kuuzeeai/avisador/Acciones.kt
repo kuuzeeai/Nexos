@@ -64,6 +64,10 @@ import org.json.JSONObject
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 
@@ -123,9 +127,13 @@ private fun extraerFallo(log: String, t: Trabajo): Fallo {
 }
 
 @Composable
-private fun TarjetaFallo(repo: String, titulo: String, f: Fallo) {
+private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
+    val sc = rememberCoroutineScope()
+    var pensando by remember { mutableStateOf(false) }
+    var subiendo by remember { mutableStateOf(false) }
+    var prop by remember { mutableStateOf<Arreglo.Propuesta?>(null) }
     Surface(shape = RoundedCornerShape(28.dp), color = c.errorContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp)) {
             Text("Dónde falló", style = MaterialTheme.typography.titleMediumEmphasized, color = c.onErrorContainer)
@@ -136,13 +144,51 @@ private fun TarjetaFallo(repo: String, titulo: String, f: Fallo) {
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp)
             )
             Spacer(Modifier.height(12.dp))
-            FilledTonalButton(onClick = {
-                val cb = ctx.getSystemService(ClipboardManager::class.java)
-                cb.setPrimaryClip(ClipData.newPlainText("error", "$repo · $titulo\nPaso: ${f.paso}\n\n${f.completo}"))
-                Toast.makeText(ctx, "Error copiado", Toast.LENGTH_SHORT).show()
-            }) { Text("Copiar todo") }
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = {
+                    val cb = ctx.getSystemService(ClipboardManager::class.java)
+                    cb.setPrimaryClip(ClipData.newPlainText("error", "$repo · $titulo\nPaso: ${f.paso}\n\n${f.completo}"))
+                    Toast.makeText(ctx, "Error copiado", Toast.LENGTH_SHORT).show()
+                }) { Text("Copiar") }
+                Button(enabled = !pensando, onClick = {
+                    if (Ia.activo(ctx).isBlank()) { Toast.makeText(ctx, "Primero conecta una IA en Ajustes", Toast.LENGTH_LONG).show(); return@Button }
+                    sc.launch {
+                        pensando = true
+                        val r = withContext(Dispatchers.IO) { runCatching { Arreglo.proponer(ctx, repo, run, f) } }
+                        pensando = false
+                        r.onSuccess { prop = it }.onFailure { Toast.makeText(ctx, it.message ?: "Error", Toast.LENGTH_LONG).show() }
+                    }
+                }) { if (pensando) LoadingIndicator(Modifier.size(24.dp)) else Text("Arreglar con IA") }
+            }
         }
     }
+    val p = prop
+    if (p != null) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { if (!subiendo) prop = null },
+        title = { Text(if (p.cambios.isEmpty()) "La IA no pudo arreglarlo" else "Arreglo propuesto") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(p.resumen)
+                for (x in p.cambios) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(x.ruta, style = MaterialTheme.typography.labelMedium)
+                    Text("− " + x.buscar.take(300) + "\n+ " + x.reemplazo.take(300), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp))
+                }
+            }
+        },
+        confirmButton = {
+            if (p.cambios.isNotEmpty()) TextButton(enabled = !subiendo, onClick = {
+                sc.launch {
+                    subiendo = true
+                    val e = withContext(Dispatchers.IO) { Arreglo.subir(ctx, repo, p) }
+                    subiendo = false
+                    prop = null
+                    Toast.makeText(ctx, e ?: "Subido: compilando de nuevo", Toast.LENGTH_LONG).show()
+                }
+            }) { Text(if (subiendo) "Subiendo…" else "Aplicar y compilar") }
+        },
+        dismissButton = { TextButton(enabled = !subiendo, onClick = { prop = null }) { Text(if (p.cambios.isEmpty()) "Cerrar" else "Cancelar") } }
+    )
 }
 
 @Composable
@@ -322,7 +368,7 @@ fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
                     }
                 }
                 val f = fallo
-                if (f != null) item { TarjetaFallo(repo, x.titulo, f) }
+                if (f != null) item { TarjetaFallo(repo, id, x.titulo, f) }
                 if (x.arts.isNotEmpty()) {
                     item { Text("Archivos", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(start = 8.dp, top = 8.dp)) }
                     items(x.arts, key = { it.id }) { a -> FilaArchivo(repo, a, id) }

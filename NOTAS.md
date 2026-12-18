@@ -39,3 +39,6 @@ Repos: sin barra ni título; engranaje fino dentro de la tarjeta; texto 'Reposit
 ## Hecho (18 dic, noche 2)
 Extras.kt (Acc.post/codigo, Marcas). Ejecución: botón Cancelar compilación / Volver a compilar (POST cancel/rerun; el token necesita permiso de escritura en Actions). Repo: botón descarga en el cuadro (Instalar.ultima), mantener pulsado = menú Fijar / Ocultar / Descargar código (.zip a Descargas, con animación). Chips Todos/Fijados/Ocultos. Orden: el más reciente grande, luego fijados. Sin probar.
 Falta: widget, tendencia/duración.
+
+## Hecho (18 dic, noche 3)
+Quitado fijar/ocultar/chips. Menú de mantener pulsado: solo Descargar código (estilo redondeado). Botón de descarga del cuadro: forma Cookie con tinta del cuadro. Ajustes > "IA para arreglar" (IaUi.kt: lista de proveedores como Destino, clave, modelos, usar). Tarjeta roja: botón "Arreglar con IA" -> diálogo con cambios -> "Aplicar y compilar" (Arreglo.subir, commit por GraphQL). Token necesita Contents: escritura. Sin probar.
