@@ -7,6 +7,10 @@ import java.io.File
 import java.util.zip.ZipInputStream
 
 object Instalar {
+    private fun carpeta(ctx: Context) = File(ctx.cacheDir, "apk")
+    fun contar(ctx: Context): Int = carpeta(ctx).listFiles()?.size ?: 0
+    fun limpiar(ctx: Context) { carpeta(ctx).deleteRecursively() }
+
     /** Baja el artefacto, saca el .apk y abre el instalador. Devuelve el error o null si todo bien. */
     fun bajar(ctx: Context, repo: String, id: Long, nombre: String): String? {
         val dir = File(ctx.cacheDir, "apk").apply { deleteRecursively(); mkdirs() }

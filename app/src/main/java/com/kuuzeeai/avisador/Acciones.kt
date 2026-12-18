@@ -23,7 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -132,20 +132,13 @@ private fun FilaArchivo(repo: String, a: Art) {
 }
 
 @Composable
-private fun Cabecera(titulo: String, alVolver: () -> Unit, scroll: androidx.compose.material3.TopAppBarScrollBehavior) {
-    LargeFlexibleTopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
-        title = { Text(titulo, style = MaterialTheme.typography.headlineLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = { BotonAtras(alVolver) },
-        scrollBehavior = scroll
-    )
-}
+private fun Cabecera(titulo: String, alVolver: () -> Unit) = Barra(titulo, alVolver)
 
 @Composable
 private fun pie(): Dp = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 @Composable
-private fun CuadroEjecucion(e: Ej, i: Int, alTocar: () -> Unit) {
+private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val (fondo, tinta) = when {
         e.st != "completed" -> Pair(c.secondaryContainer, c.onSecondaryContainer)
@@ -154,15 +147,23 @@ private fun CuadroEjecucion(e: Ej, i: Int, alTocar: () -> Unit) {
         else -> Pair(c.surfaceContainerHigh, c.onSurface)
     }
     val blob = when (i % 3) { 0 -> MaterialShapes.Cookie9Sided; 1 -> MaterialShapes.SoftBurst; else -> MaterialShapes.Cookie12Sided }.toShape()
-    Surface(onClick = alTocar, shape = RoundedCornerShape(24.dp), color = fondo, modifier = Modifier.fillMaxWidth().aspectRatio(0.82f)) {
+    val tam = Modifier.fillMaxWidth().then(if (grande) Modifier.height(200.dp) else Modifier.aspectRatio(0.82f))
+    val pad = if (grande) 20.dp else 12.dp
+    Surface(onClick = alTocar, shape = RoundedCornerShape(if (grande) 36.dp else 24.dp), color = fondo, modifier = tam) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.align(Alignment.BottomEnd).offset(x = 28.dp, y = 28.dp).size(84.dp).background(tinta.copy(alpha = 0.08f), blob))
-            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                Insignia(e.st, e.co, 36.dp)
+            val g = if (grande) 150.dp else 84.dp
+            Box(Modifier.align(Alignment.BottomEnd).offset(x = g / 3, y = g / 3).size(g).background(tinta.copy(alpha = 0.08f), blob))
+            Column(Modifier.fillMaxSize().padding(pad), verticalArrangement = Arrangement.SpaceBetween) {
+                Insignia(e.st, e.co, if (grande) 52.dp else 36.dp)
                 Column {
-                    Text(e.titulo, style = MaterialTheme.typography.labelLarge, color = tinta, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    Text("#${e.num} · ${e.hace}", style = MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(Gh.label(e.st, e.co), style = MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        e.titulo, color = tinta, overflow = TextOverflow.Ellipsis,
+                        style = if (grande) MaterialTheme.typography.titleLargeEmphasized else MaterialTheme.typography.labelLarge,
+                        maxLines = if (grande) 2 else 3
+                    )
+                    val s2 = if (grande) "#${e.num} · ${e.rama} · ${e.hace}" else "#${e.num} · ${e.hace}"
+                    Text(s2, style = if (grande) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(Gh.label(e.st, e.co), style = if (grande) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -182,9 +183,8 @@ fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
             delay(10000)
         }
     }
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
-        Cabecera(repo.substringAfter('/'), alVolver, scroll)
+    Column(Modifier.fillMaxSize()) {
+        Cabecera(repo.substringAfter('/'), alVolver)
         val l = lista
         if (l == null && error == null) Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
         else LazyVerticalGrid(
@@ -194,8 +194,12 @@ fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
         ) {
             if (error != null) item(span = { GridItemSpan(maxLineSpan) }) { Aviso(error ?: "", {}) }
             if (l != null && l.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text("Este repositorio no tiene ejecuciones de Actions.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
-            if (l != null) gridItemsIndexed(l, key = { _, e -> e.id }) { i, e ->
-                Entrada(i) { CuadroEjecucion(e, i) { alAbrir(e.id) } }
+            if (l != null) gridItems(
+                count = l.size, key = { l[it].id },
+                span = { if (l[it].st != "completed") GridItemSpan(maxLineSpan) else GridItemSpan(1) }
+            ) { i ->
+                val e = l[i]
+                Entrada(i) { CuadroEjecucion(e, i, e.st != "completed") { alAbrir(e.id) } }
             }
         }
     }
@@ -221,9 +225,8 @@ fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
             delay(5000)
         }
     }
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
-        Cabecera("Ejecución", alVolver, scroll)
+    Column(Modifier.fillMaxSize()) {
+        Cabecera("Ejecución", alVolver)
         val x = d
         if (x == null && error == null) Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
         else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pie()), verticalArrangement = Arrangement.spacedBy(10.dp)) {

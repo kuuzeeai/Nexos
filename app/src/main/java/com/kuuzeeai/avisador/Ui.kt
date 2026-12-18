@@ -2,6 +2,11 @@
 
 package com.kuuzeeai.avisador
 
+import android.app.Activity
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -100,10 +105,22 @@ fun parseRepos(s: String): List<Repo> {
 @Composable
 fun AvTheme(content: @Composable () -> Unit) {
     val ctx = LocalContext.current
-    val dark = isSystemInDarkTheme()
-    val colors = if (Build.VERSION.SDK_INT >= 31) {
-        if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-    } else if (dark) darkColorScheme() else lightColorScheme()
+    val modo = Apariencia.modo(ctx)
+    val pal = Apariencia.paleta(ctx)
+    val dark = when (modo) { 1 -> false; 2, 3 -> true; else -> isSystemInDarkTheme() }
+    val base = if (pal > 0) esquemaPaleta(PALETAS[pal].tono, dark)
+    else if (Build.VERSION.SDK_INT >= 31) { if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx) }
+    else if (dark) darkColorScheme() else lightColorScheme()
+    val colors = if (modo == 3) base.negroPuro() else base
+    val view = LocalView.current
+    SideEffect {
+        val w = (ctx as? Activity)?.window
+        if (w != null) {
+            val ic = WindowCompat.getInsetsController(w, view)
+            ic.isAppearanceLightStatusBars = !dark
+            ic.isAppearanceLightNavigationBars = !dark
+        }
+    }
     MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), content = content)
 }
 
@@ -263,21 +280,15 @@ private fun CuadroRepo(r: Repo, i: Int, alTocar: () -> Unit) {
 @Composable
 fun Repos(
     repos: List<Repo>?, error: String?, refrescando: Boolean,
-    alRefrescar: () -> Unit, alAbrir: (Repo) -> Unit, alToken: () -> Unit
+    alRefrescar: () -> Unit, alAbrir: (Repo) -> Unit, alAjustes: () -> Unit
 ) {
     val c = MaterialTheme.colorScheme
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Column(Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection)) {
-        LargeFlexibleTopAppBar(
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
-            title = { Text("Repositorios", style = MaterialTheme.typography.headlineLargeEmphasized) },
-            actions = {
-                FilledTonalIconButton(onClick = alToken, modifier = Modifier.padding(end = 8.dp).size(52.dp)) {
-                    Icon(painterResource(R.drawable.ic_llave), contentDescription = "Cambiar token")
-                }
-            },
-            scrollBehavior = scroll
-        )
+    Column(Modifier.fillMaxSize()) {
+        Barra("Repositorios") {
+            FilledTonalIconButton(onClick = alAjustes, modifier = Modifier.size(52.dp)) {
+                Icon(painterResource(R.drawable.ic_ajustes), contentDescription = "Ajustes")
+            }
+        }
         PullToRefreshBox(isRefreshing = refrescando, onRefresh = alRefrescar, modifier = Modifier.weight(1f)) {
             if (repos == null && error == null) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }

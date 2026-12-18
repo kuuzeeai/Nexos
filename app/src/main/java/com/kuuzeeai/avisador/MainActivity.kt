@@ -5,30 +5,52 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -37,22 +59,40 @@ import kotlinx.coroutines.withContext
 sealed interface Pant
 data object PToken : Pant
 data object PRepos : Pant
+data object PAjustes : Pant
+data object PApariencia : Pant
 data class PRuns(val repo: String) : Pant
 data class PRun(val repo: String, val id: Long) : Pant
 
-private fun prof(p: Pant) = when (p) { PToken -> 0; PRepos -> 1; is PRuns -> 2; is PRun -> 3 }
-private fun atras(p: Pant): Pant = when (p) { is PRun -> PRuns(p.repo); is PRuns -> PRepos; else -> PRepos }
+private fun atras(p: Pant): Pant = when (p) {
+    is PRun -> PRuns(p.repo); is PRuns -> PRepos; PApariencia -> PAjustes; PAjustes -> PRepos; PToken -> PAjustes; PRepos -> PRepos
+}
+
+/** Pantallas desde la raíz hasta [p], para que "atrás" funcione aunque se abra directo (p. ej. desde un aviso). */
+private fun cadena(p: Pant): List<Pant> {
+    val l = ArrayList<Pant>()
+    var x = p
+    while (true) {
+        l.add(0, x)
+        if (x == PRepos || x == PToken) break
+        x = atras(x)
+    }
+    return l
+}
 
 class MainActivity : ComponentActivity() {
     private var nav by mutableStateOf<Pant>(PToken)
+    private var reanudado by mutableIntStateOf(0)
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         route(intent)
-        setContent { AvTheme { Raiz(nav) { nav = it } } }
+        setContent { AvTheme { Raiz(nav, reanudado) { nav = it } } }
     }
+
+    override fun onResume() { super.onResume(); reanudado++ }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); route(i) }
 
@@ -65,13 +105,41 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Una pantalla de la pila: crece desde donde tocaste al abrirse y se encoge al cerrarse. */
 @Composable
-private fun Raiz(nav: Pant, ir: (Pant) -> Unit) {
+private fun Capa(visible: Boolean, inicial: Boolean, atras: Float, alIr: () -> Unit, contenido: @Composable () -> Unit) {
+    val p = remember { Animatable(if (inicial) 1f else 0f) }
+    var origen by remember { mutableStateOf(Offset.Unspecified) }
+    val seFue by rememberUpdatedState(alIr)
+    LaunchedEffect(visible) {
+        if (visible) {
+            if (p.value < 0.01f) origen = OrigenToque.tomar()
+            p.animateTo(1f, spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow))
+        } else {
+            p.animateTo(0f, tween(240))
+            seFue()
+        }
+    }
+    Box(
+        Modifier.fillMaxSize()
+            .graphicsLayer {
+                if (atras > 0f) { val e = 1f - 0.08f * atras; scaleX = e; scaleY = e }
+            }
+            .crecimiento({ p.value }, { origen })
+            .background(MaterialTheme.colorScheme.background)
+            .pointerInput(Unit) {}
+    ) { contenido() }
+}
+
+@Composable
+private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var repos by remember { mutableStateOf<List<Repo>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var manual by remember { mutableStateOf(false) }
+    var archivos by remember { mutableIntStateOf(0) }
+    var progresoAtras by remember { mutableFloatStateOf(0f) }
 
     suspend fun traer() {
         val r = withContext(Dispatchers.IO) { Core.repos(Gh.token(ctx)) }
@@ -80,36 +148,84 @@ private fun Raiz(nav: Pant, ir: (Pant) -> Unit) {
     LaunchedEffect(nav is PRepos) {
         if (nav is PRepos) while (true) { traer(); delay(30000) }
     }
-    BackHandler(enabled = nav != PRepos && !(nav == PToken && Gh.token(ctx).isEmpty())) { ir(atras(nav)) }
+    // Al volver a la app (por ejemplo tras el instalador) avisa si quedan APK bajados
+    LaunchedEffect(reanudado) { archivos = Instalar.contar(ctx) }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        AnimatedContent(
-            targetState = nav, label = "nav",
-            transitionSpec = {
-                val ad = prof(targetState) > prof(initialState)
-                val sp = spring<androidx.compose.ui.unit.IntOffset>(0.85f, Spring.StiffnessMediumLow)
-                (slideInHorizontally(sp) { if (ad) it / 4 else -it / 4 } + fadeIn()) togetherWith
-                    (slideOutHorizontally(sp) { if (ad) -it / 4 else it / 4 } + fadeOut())
+    val inicio = remember { cadena(nav) }
+    val pila = remember { mutableStateListOf<Pant>().also { it.addAll(inicio) } }
+    val vivas = remember { mutableStateListOf<Pant>().also { it.addAll(inicio) } }
+    LaunchedEffect(nav) {
+        if (pila.lastOrNull() == nav) return@LaunchedEffect
+        val i = pila.indexOf(nav)
+        if (i >= 0) {
+            while (pila.size > i + 1) pila.removeAt(pila.size - 1)
+            OrigenToque.tomar()
+        } else {
+            if (nav is PRepos) pila.clear()
+            pila.add(nav)
+            if (nav !in vivas) vivas.add(nav)
+        }
+    }
+
+    val puedeAtras = pila.size > 1 || (nav != PRepos && nav != PToken)
+    PredictiveBackHandler(enabled = puedeAtras) { eventos ->
+        try {
+            eventos.collect { progresoAtras = it.progress }
+            progresoAtras = 0f
+            ir(if (pila.size > 1) pila[pila.size - 2] else atras(nav))
+        } catch (e: CancellationException) {
+            progresoAtras = 0f
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(Unit) {}.registraToque()) {
+        for (p in vivas.toList()) key(p) {
+            Capa(
+                visible = p in pila, inicial = p in inicio,
+                atras = if (p == pila.lastOrNull()) progresoAtras else 0f,
+                alIr = { vivas.remove(p) }
+            ) {
+                when (p) {
+                    PToken -> Conectar(
+                        alConectar = { t ->
+                            Gh.saveToken(ctx, t)
+                            try { ctx.startForegroundService(Intent(ctx, Watcher::class.java)) } catch (e: Exception) {}
+                            repos = null; error = null
+                            ir(PRepos)
+                        },
+                        alVolver = if (Gh.token(ctx).isNotEmpty()) ({ ir(PAjustes) }) else null
+                    )
+                    PRepos -> Repos(
+                        repos, error, manual,
+                        alRefrescar = { scope.launch { manual = true; traer(); manual = false } },
+                        alAbrir = { ir(PRuns(it.n)) },
+                        alAjustes = { ir(PAjustes) }
+                    )
+                    PAjustes -> Ajustes({ ir(PRepos) }, { ir(PApariencia) }, { ir(PToken) })
+                    PApariencia -> PantallaApariencia { ir(PAjustes) }
+                    is PRuns -> Ejecuciones(p.repo, { ir(PRepos) }) { ir(PRun(p.repo, it)) }
+                    is PRun -> Ejecucion(p.repo, p.id) { ir(PRuns(p.repo)) }
+                }
             }
-        ) { p ->
-            when (p) {
-                PToken -> Conectar(
-                    alConectar = { t ->
-                        Gh.saveToken(ctx, t)
-                        try { ctx.startForegroundService(Intent(ctx, Watcher::class.java)) } catch (e: Exception) {}
-                        repos = null; error = null
-                        ir(PRepos)
-                    },
-                    alVolver = if (Gh.token(ctx).isNotEmpty()) ({ ir(PRepos) }) else null
-                )
-                PRepos -> Repos(
-                    repos, error, manual,
-                    alRefrescar = { scope.launch { manual = true; traer(); manual = false } },
-                    alAbrir = { ir(PRuns(it.n)) },
-                    alToken = { ir(PToken) }
-                )
-                is PRuns -> Ejecuciones(p.repo, { ir(PRepos) }) { ir(PRun(p.repo, it)) }
-                is PRun -> Ejecucion(p.repo, p.id) { ir(PRuns(p.repo)) }
+        }
+        val c = MaterialTheme.colorScheme
+        AnimatedVisibility(
+            visible = archivos > 0,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 20.dp)
+        ) {
+            Surface(
+                onClick = { Instalar.limpiar(ctx); archivos = 0 },
+                shape = RoundedCornerShape(24.dp), color = c.tertiaryContainer, shadowElevation = 8.dp
+            ) {
+                Row(Modifier.padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_limpiar), null, Modifier.size(26.dp), tint = c.onTertiaryContainer)
+                    Column(Modifier.padding(start = 14.dp)) {
+                        Text(if (archivos == 1) "1 archivo" else "$archivos archivos", style = MaterialTheme.typography.titleSmall, color = c.onTertiaryContainer)
+                        Text("Toca para limpiar", style = MaterialTheme.typography.bodySmall, color = c.onTertiaryContainer.copy(alpha = 0.8f))
+                    }
+                }
             }
         }
     }

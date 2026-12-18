@@ -12,6 +12,9 @@ Compiló y conecta (probado: token, ejecución con pasos). Repos ahora en cuadro
 ## Hecho (18 dic)
 Ejecuciones de cada repo ahora en cuadros de 3 por fila (LazyVerticalGrid, CuadroEjecucion en Acciones.kt). APK bajado va a cacheDir/apk (se borra al bajar otro o al limpiar caché). Sin probar.
 
+## Hecho (18 dic, noche)
+Barra fija (Barra en AjustesUi.kt, sin colapsar) en todas las pantallas. Ejecución en curso = cuadro grande a todo el ancho. Ajustes (botón engranaje, reemplaza la llave): Apariencia (tema Sistema/Claro/Oscuro/Negro + paleta, portado de Gallery: Apariencia.kt) y Token. Navegación en pila con animación de Gallery (la pantalla crece desde el toque; Expansion.kt; atrás predictivo) en MainActivity.kt. Burbuja "N archivos · Toca para limpiar" al volver a la app si queda un APK en cache/apk. Sin probar.
+
 ## Falta
 Compilar y probar (push hecho, sin ver resultado). Pulir pantallas de ejecuciones y de pasos con el mismo diseño; Ajustes (token, intervalo, avisos) como los de Jikai; mover Watcher a Rust si hace falta.
 
