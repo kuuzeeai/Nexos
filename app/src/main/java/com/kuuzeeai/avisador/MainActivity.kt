@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
                     val a = JSONObject(Gh.get(app, "/repos/$r/actions/runs/$id/artifacts")).getJSONArray("artifacts")
                     for (k in 0 until a.length()) {
                         val o = a.getJSONObject(k)
-                        if (!o.optBoolean("expired")) { Instalar.bajar(app, r, o.getLong("id"), o.optString("name", "app")); break }
+                        if (!o.optBoolean("expired")) { Instalar.bajar(app, r, o.getLong("id"), o.optString("name", "app"), id); break }
                     }
                 } catch (e: Exception) {}
             }.start()

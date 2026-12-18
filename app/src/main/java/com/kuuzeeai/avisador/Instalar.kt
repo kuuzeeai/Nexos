@@ -9,10 +9,11 @@ import java.util.zip.ZipInputStream
 object Instalar {
     private fun carpeta(ctx: Context) = File(ctx.cacheDir, "apk")
     fun contar(ctx: Context): Int = carpeta(ctx).listFiles()?.size ?: 0
+    fun bajado(ctx: Context, repo: String): Long = ctx.getSharedPreferences("bajados", Context.MODE_PRIVATE).getLong(repo, 0L)
     fun limpiar(ctx: Context) { carpeta(ctx).deleteRecursively() }
 
     /** Baja el artefacto, saca el .apk y abre el instalador. Devuelve el error o null si todo bien. */
-    fun bajar(ctx: Context, repo: String, id: Long, nombre: String): String? {
+    fun bajar(ctx: Context, repo: String, id: Long, nombre: String, run: Long = 0L): String? {
         val dir = File(ctx.cacheDir, "apk").apply { deleteRecursively(); mkdirs() }
         val zip = File(dir, "a.zip")
         val r = Core.descargar(Gh.token(ctx), repo, id.toString(), zip.path)
@@ -32,6 +33,7 @@ object Instalar {
         }
         zip.delete()
         val f = apk ?: return "El archivo no trae un .apk"
+        if (run != 0L) ctx.getSharedPreferences("bajados", Context.MODE_PRIVATE).edit().putLong(repo, run).apply()
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".fp", f)
         ctx.startActivity(
             Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")

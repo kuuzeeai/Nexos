@@ -146,7 +146,7 @@ private fun TarjetaFallo(repo: String, titulo: String, f: Fallo) {
 }
 
 @Composable
-private fun FilaArchivo(repo: String, a: Art) {
+private fun FilaArchivo(repo: String, a: Art, run: Long = 0L) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
@@ -167,7 +167,7 @@ private fun FilaArchivo(repo: String, a: Art) {
             if (!a.exp) FilledTonalButton(onClick = {
                 if (!bajando) scope.launch {
                     bajando = true; estado = null
-                    estado = withContext(Dispatchers.IO) { runCatching { Instalar.bajar(ctx, repo, a.id, a.n) }.getOrElse { it.message ?: "Error" } }
+                    estado = withContext(Dispatchers.IO) { runCatching { Instalar.bajar(ctx, repo, a.id, a.n, run) }.getOrElse { it.message ?: "Error" } }
                     bajando = false
                 }
             }) { if (bajando) LoadingIndicator(Modifier.size(24.dp)) else Text("Instalar") }
@@ -311,7 +311,7 @@ fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
                 if (f != null) item { TarjetaFallo(repo, x.titulo, f) }
                 if (x.arts.isNotEmpty()) {
                     item { Text("Archivos", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(start = 8.dp, top = 8.dp)) }
-                    items(x.arts, key = { it.id }) { a -> FilaArchivo(repo, a) }
+                    items(x.arts, key = { it.id }) { a -> FilaArchivo(repo, a, id) }
                 }
                 itemsIndexed(x.trabajos) { i, t ->
                     Entrada(i) {

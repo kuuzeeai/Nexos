@@ -33,3 +33,4 @@ Idea pendiente: quitar el Watcher; avisar desde el workflow (FCM/ntfy) al termin
 
 ## Hecho (18 dic, noche) Push con Firebase
 Watcher ya no arranca (se detiene al abrir la app). El workflow (apk.yml + .github/notificar.py) manda push FCM al tema "actions" (inicio, progreso 15/50/65, success/failure/cancelled). App: Fcm.kt recibe y llama Notif.post; se suscribe al tema en MainActivity.route. Secreto FCM_KEY ya puesto en kuuzeeai/Actions; google-services.json en app/. Para otros repos: copiar notificar.py + pasos + secreto. Sin probar (versión google-services 4.4.2 / bom 33.7.0 puede fallar con AGP 9).
+Punto naranja en repos con última ejecución exitosa sin instalar (Instalar.bajado guarda el run por repo). Sin probar.
