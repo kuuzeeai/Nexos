@@ -30,6 +30,8 @@ class Watcher : Service() {
     private var iniciado = false
     private var repos = listOf<String>()
     private var tRepos = 0L
+    private var vuelta = 0L
+    private var enActivos: Set<String> = emptySet()
     private val corriendo = AtomicBoolean(false)
 
     private val tic = object : BroadcastReceiver() {
@@ -40,20 +42,34 @@ class Watcher : Service() {
 
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
         getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(NotificationChannel("vigilar", "Vigilando compilaciones", NotificationManager.IMPORTANCE_MIN))
-        val n = Notification.Builder(this, "vigilar")
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("Actions")
-            .setContentText("Vigilando tus compilaciones")
-            .setOngoing(true).build()
+            .createNotificationChannel(NotificationChannel("vigilar2", "Vigilando compilaciones", NotificationManager.IMPORTANCE_LOW))
+        val n = fijo("Actions", "Vigilando tus compilaciones", null)
         if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(1, n)
         if (!activo) {
             activo = true
             ContextCompat.registerReceiver(this, tic, IntentFilter(ACCION), ContextCompat.RECEIVER_NOT_EXPORTED)
         }
         ciclo()
-        return START_STICKY
+        return START_NOT_STICKY
     }
+
+    /** La notificación fija es la misma del progreso: en reposo dice que vigila; con una compilación muestra repo y porcentaje. */
+    private fun fijo(titulo: String, texto: String, p: Int?, repo: String? = null, run: Long = 0L): Notification {
+        val b = Notification.Builder(this, "vigilar2")
+            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentTitle(titulo).setContentText(texto)
+            .setOngoing(true).setOnlyAlertOnce(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .addExtras(android.os.Bundle().apply { putParcelable("miui.appIcon", android.graphics.drawable.Icon.createWithResource(this@Watcher, R.drawable.ic_icono_github)) })
+        if (repo != null) b.setContentIntent(PendingIntent.getActivity(
+            this, 1,
+            Intent(this, MainActivity::class.java).putExtra("repo", repo).putExtra("run", run).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+        if (p != null) b.setProgress(100, p.coerceIn(0, 100), p < 0)
+        return b.build()
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) { stopSelf() }
 
     override fun onDestroy() {
         activo = false
@@ -87,7 +103,7 @@ class Watcher : Service() {
             } finally {
                 if (lock.isHeld) lock.release()
                 corriendo.set(false)
-                if (activo) programar(20000)
+                if (activo) programar(30000)
             }
         }.start()
     }
@@ -97,6 +113,9 @@ class Watcher : Service() {
     /** Consulta GitHub y avisa lo que cambió. Devuelve true si hay alguna compilación en curso. */
     private fun sondear(): Boolean {
         var enCurso = false
+        var hayFijo = false
+        val activos = HashSet<String>()
+        vuelta++
         try {
             if (Gh.token(this).isEmpty()) return false
             val ahora = System.currentTimeMillis()
@@ -106,6 +125,7 @@ class Watcher : Service() {
                 tRepos = ahora
             }
             for (r in repos) {
+                if (vuelta % 4 != 0L && enActivos.isNotEmpty() && r !in enActivos) continue
                 val rs = JSONObject(Gh.get(this, "/repos/$r/actions/runs?per_page=3")).getJSONArray("workflow_runs")
                 for (k in 0 until rs.length()) {
                     val o = rs.getJSONObject(k)
@@ -118,7 +138,8 @@ class Watcher : Service() {
                         enCurso = true
                         var p = -1
                         try { p = Gh.progress(JSONObject(Gh.get(this, "/repos/$r/actions/runs/$id/jobs"))) } catch (e: Exception) {}
-                        Notif.post(this, nid(id), repoCorto, "Compilando: ${if (p >= 0) "$p%" else "…"} · $titulo", p, r, id)
+                        if (!hayFijo) { hayFijo = true; getSystemService(NotificationManager::class.java).notify(1, fijo(repoCorto, "Compilando: ${if (p >= 0) "$p%" else "…"} · $titulo", p, r, id)) }
+                        activos.add(r)
                     } else if (prev != "completed" && (prev != null || ahora - Gh.time(o.str("created_at")) < 300000)) {
                         val t = when (o.str("conclusion")) {
                             "success" -> "Compilación exitosa ✓ "
@@ -131,6 +152,8 @@ class Watcher : Service() {
                 }
             }
             iniciado = true
+            enActivos = activos
+            if (!hayFijo) getSystemService(NotificationManager::class.java).notify(1, fijo("Actions", "Vigilando tus compilaciones", null))
         } catch (e: Exception) {}
         return enCurso
     }
@@ -140,6 +163,6 @@ class Watcher : Service() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        if (Gh.token(c).isNotEmpty()) try { c.startForegroundService(Intent(c, Watcher::class.java)) } catch (e: Exception) {}
+        
     }
 }
