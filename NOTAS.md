@@ -1,2 +1,3 @@
 # Avisador
 Mini app: muestra avisos emergentes enviados por adb (am broadcast -n com.kuuzeeai.avisador/.AvisoReceiver --es title T --es msg M). Compilar: push -> Actions APK. Falta: instalar en el celular y pm grant POST_NOTIFICATIONS.
+Firma fija: secrets KEYSTORE_B64/KEYSTORE_PASSWORD; copia en ~/.claude-keys/avisador.p12 (no borrar). Aviso con progreso: --ei nid N --ei progress P.
