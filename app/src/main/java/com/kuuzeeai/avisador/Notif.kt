@@ -25,6 +25,8 @@ object Notif {
             .setContentText(text)
             .setContentIntent(pi)
             .setAutoCancel(true)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setCategory(if (progress != null) Notification.CATEGORY_PROGRESS else Notification.CATEGORY_STATUS)
             .addExtras(android.os.Bundle().apply {
                 putParcelable("miui.appIcon", Icon.createWithResource(c, R.drawable.ic_icono_github))
             })

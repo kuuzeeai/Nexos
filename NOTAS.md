@@ -19,6 +19,8 @@ Fix compilación: grid de ejecuciones usa itemsIndexed con span. Ajustes > "Avis
 
 Presentación de primera vez (Presentacion.kt, estilo Gallery): pide avisos, batería, inicio automático y permiso de instalar, uno por uno; se quitó la fila de Ajustes. Ejecución fallida: tarjeta "Dónde falló" con extracto del registro (Core.log, Rust) y botón Copiar todo. Sin probar.
 
+Watcher: Thread.sleep no avanza con la pantalla apagada (los avisos salían al tocar el teléfono). Ahora alarma (setAndAllowWhileIdle, 20 s) + wakelock mientras hay compilación en curso. Avisos públicos en pantalla de bloqueo. Sin probar.
+
 ## Falta
 Compilar y probar (push hecho, sin ver resultado). Pulir pantallas de ejecuciones y de pasos con el mismo diseño; Ajustes (token, intervalo, avisos) como los de Jikai; mover Watcher a Rust si hace falta.
 
