@@ -9,6 +9,9 @@ Núcleo Rust (rust/, ureq, JNI Core.get / Core.repos): consulta GitHub; repos pi
 ## Hecho (19 dic, tarde)
 Compiló y conecta (probado: token, ejecución con pasos). Repos ahora en cuadros (LazyVerticalStaggeredGrid, estilo Orion Store). Sección Archivos en la ejecución: Core.descargar (Rust) baja el artefacto, Instalar.kt saca el .apk y abre el instalador (FileProvider). Sin probar.
 
+## Hecho (18 dic)
+Ejecuciones de cada repo ahora en cuadros de 3 por fila (LazyVerticalGrid, CuadroEjecucion en Acciones.kt). APK bajado va a cacheDir/apk (se borra al bajar otro o al limpiar caché). Sin probar.
+
 ## Falta
 Compilar y probar (push hecho, sin ver resultado). Pulir pantallas de ejecuciones y de pasos con el mismo diseño; Ajustes (token, intervalo, avisos) como los de Jikai; mover Watcher a Rust si hace falta.
 

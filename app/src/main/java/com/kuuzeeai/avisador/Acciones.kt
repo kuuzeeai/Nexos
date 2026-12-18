@@ -13,11 +13,17 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,7 +62,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-data class Ej(val id: Long, val titulo: String, val sub: String, val st: String, val co: String)
+data class Ej(val id: Long, val titulo: String, val sub: String, val st: String, val co: String, val num: Int = 0, val rama: String = "", val hace: String = "")
 data class Paso(val n: String, val st: String, val co: String, val dur: String)
 data class Trabajo(val n: String, val st: String, val co: String, val dur: String, val pasos: List<Paso>)
 data class Art(val id: Long, val n: String, val tam: Long, val exp: Boolean)
@@ -68,7 +74,7 @@ private fun parseRuns(s: String): List<Ej> {
         val o = a.getJSONObject(it)
         Ej(o.getLong("id"), o.str("display_title"),
             "${o.str("name")} #${o.optInt("run_number")} · ${o.str("head_branch")} · ${Gh.ago(o.str("created_at"))}",
-            o.str("status"), o.str("conclusion"))
+            o.str("status"), o.str("conclusion"), o.optInt("run_number"), o.str("head_branch"), Gh.ago(o.str("created_at")))
     }
 }
 
@@ -138,6 +144,31 @@ private fun Cabecera(titulo: String, alVolver: () -> Unit, scroll: androidx.comp
 @Composable
 private fun pie(): Dp = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+@Composable
+private fun CuadroEjecucion(e: Ej, i: Int, alTocar: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val (fondo, tinta) = when {
+        e.st != "completed" -> Pair(c.secondaryContainer, c.onSecondaryContainer)
+        e.co == "success" -> Pair(c.primaryContainer, c.onPrimaryContainer)
+        e.co == "failure" || e.co == "timed_out" -> Pair(c.errorContainer, c.onErrorContainer)
+        else -> Pair(c.surfaceContainerHigh, c.onSurface)
+    }
+    val blob = when (i % 3) { 0 -> MaterialShapes.Cookie9Sided; 1 -> MaterialShapes.SoftBurst; else -> MaterialShapes.Cookie12Sided }.toShape()
+    Surface(onClick = alTocar, shape = RoundedCornerShape(24.dp), color = fondo, modifier = Modifier.fillMaxWidth().aspectRatio(0.82f)) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.align(Alignment.BottomEnd).offset(x = 28.dp, y = 28.dp).size(84.dp).background(tinta.copy(alpha = 0.08f), blob))
+            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Insignia(e.st, e.co, 36.dp)
+                Column {
+                    Text(e.titulo, style = MaterialTheme.typography.labelLarge, color = tinta, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text("#${e.num} · ${e.hace}", style = MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(Gh.label(e.st, e.co), style = MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
 /** Como entrar a Actions en GitHub: lista de ejecuciones del repositorio (se actualiza sola). */
 @Composable
 fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
@@ -156,11 +187,15 @@ fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
         Cabecera(repo.substringAfter('/'), alVolver, scroll)
         val l = lista
         if (l == null && error == null) Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
-        else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pie()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (error != null) item { Aviso(error ?: "", {}) }
-            if (l != null && l.isEmpty()) item { Text("Este repositorio no tiene ejecuciones de Actions.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
-            if (l != null) itemsIndexed(l, key = { _, e -> e.id }) { i, e ->
-                Entrada(i) { Fila(e.st, e.co, e.titulo, e.sub) { alAbrir(e.id) } }
+        else LazyVerticalGrid(
+            GridCells.Fixed(3), Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pie()),
+            verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (error != null) item(span = { GridItemSpan(maxLineSpan) }) { Aviso(error ?: "", {}) }
+            if (l != null && l.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Text("Este repositorio no tiene ejecuciones de Actions.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp)) }
+            if (l != null) gridItemsIndexed(l, key = { _, e -> e.id }) { i, e ->
+                Entrada(i) { CuadroEjecucion(e, i) { alAbrir(e.id) } }
             }
         }
     }
