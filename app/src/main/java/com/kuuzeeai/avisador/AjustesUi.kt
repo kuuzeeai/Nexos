@@ -88,22 +88,6 @@ private fun FilaAjuste(titulo: String, resumen: String, icono: Int, forma: Shape
     }
 }
 
-private fun sinRestricciones(ctx: Context) =
-    ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
-
-/** Primero pide quitar la restricción de batería; después abre el "Inicio automático" de Xiaomi (o los datos de la app). */
-private fun permitirSegundoPlano(ctx: Context) {
-    val app = Uri.parse("package:${ctx.packageName}")
-    val pasos = if (!sinRestricciones(ctx)) listOf(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app))
-    else listOf(
-        Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app)
-    )
-    for (i in pasos) {
-        try { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (e: Exception) {}
-    }
-}
-
 @Composable
 fun Ajustes(alVolver: () -> Unit, alApariencia: () -> Unit, alToken: () -> Unit) {
     val ctx = LocalContext.current
@@ -116,14 +100,6 @@ fun Ajustes(alVolver: () -> Unit, alApariencia: () -> Unit, alToken: () -> Unit)
         ) {
             Entrada(0) { FilaAjuste("Apariencia", resumen, R.drawable.ic_paleta, MaterialShapes.Sunny.toShape(), alApariencia) }
             Entrada(1) { FilaAjuste("Token de GitHub", "Cambiar la cuenta o los permisos", R.drawable.ic_llave, MaterialShapes.Cookie9Sided.toShape(), alToken) }
-            Entrada(2) {
-                FilaAjuste(
-                    "Avisos con la app cerrada",
-                    if (sinRestricciones(ctx)) "Batería sin restricciones. Toca para revisar el inicio automático."
-                    else "Toca para quitar la restricción de batería; si no, los avisos no llegan.",
-                    R.drawable.ic_campana, MaterialShapes.SoftBurst.toShape()
-                ) { permitirSegundoPlano(ctx) }
-            }
             Spacer(Modifier.height(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp))
         }
     }

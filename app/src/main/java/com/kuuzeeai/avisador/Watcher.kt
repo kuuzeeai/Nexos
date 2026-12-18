@@ -25,7 +25,7 @@ class Watcher : Service() {
             .createNotificationChannel(NotificationChannel("vigilar", "Vigilando compilaciones", NotificationManager.IMPORTANCE_MIN))
         val n = Notification.Builder(this, "vigilar")
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("Avisador")
+            .setContentTitle("Actions")
             .setContentText("Vigilando tus compilaciones")
             .setOngoing(true).build()
         if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(1, n)

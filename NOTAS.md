@@ -1,4 +1,4 @@
-# Avisador
+# Actions (antes Avisador; repo kuuzeeai/Actions; applicationId com.kuuzeeai.avisador2 no cambia para conservar firma/instalación)
 App = mini GitHub Actions: token -> repos (con estado de su última ejecución) -> ejecuciones -> pasos en vivo. Watcher (servicio) vigila 6 repos recientes y avisa con % y final; AvisoReceiver/adb sigue por compatibilidad. Icono GitHub listo.
 Firma fija: secrets KEYSTORE_B64/KEYSTORE_PASSWORD; copia en ~/.claude-keys/avisador.p12 (no borrar). applicationId com.kuuzeeai.avisador2.
 
@@ -14,6 +14,10 @@ Ejecuciones de cada repo ahora en cuadros de 3 por fila (LazyVerticalGrid, Cuadr
 
 ## Hecho (18 dic, noche)
 Barra fija (Barra en AjustesUi.kt, sin colapsar) en todas las pantallas. Ejecución en curso = cuadro grande a todo el ancho. Ajustes (botón engranaje, reemplaza la llave): Apariencia (tema Sistema/Claro/Oscuro/Negro + paleta, portado de Gallery: Apariencia.kt) y Token. Navegación en pila con animación de Gallery (la pantalla crece desde el toque; Expansion.kt; atrás predictivo) en MainActivity.kt. Burbuja "N archivos · Toca para limpiar" al volver a la app si queda un APK en cache/apk. Sin probar.
+
+Fix compilación: grid de ejecuciones usa itemsIndexed con span. Ajustes > "Avisos con la app cerrada" (quita restricción de batería + inicio automático Xiaomi) porque Watcher moría en segundo plano. Sin probar.
+
+Presentación de primera vez (Presentacion.kt, estilo Gallery): pide avisos, batería, inicio automático y permiso de instalar, uno por uno; se quitó la fila de Ajustes. Ejecución fallida: tarjeta "Dónde falló" con extracto del registro (Core.log, Rust) y botón Copiar todo. Sin probar.
 
 ## Falta
 Compilar y probar (push hecho, sin ver resultado). Pulir pantallas de ejecuciones y de pasos con el mismo diseño; Ajustes (token, intervalo, avisos) como los de Jikai; mover Watcher a Rust si hace falta.

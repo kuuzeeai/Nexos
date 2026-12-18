@@ -61,10 +61,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
 
 data class Ej(val id: Long, val titulo: String, val sub: String, val st: String, val co: String, val num: Int = 0, val rama: String = "", val hace: String = "")
 data class Paso(val n: String, val st: String, val co: String, val dur: String)
-data class Trabajo(val n: String, val st: String, val co: String, val dur: String, val pasos: List<Paso>)
+data class Trabajo(val n: String, val st: String, val co: String, val dur: String, val pasos: List<Paso>, val id: Long = 0)
+class Fallo(val paso: String, val resumen: String, val completo: String)
 data class Art(val id: Long, val n: String, val tam: Long, val exp: Boolean)
 data class Detalle(val titulo: String, val sub: String, val st: String, val co: String, val prog: Int, val trabajos: List<Trabajo>, val arts: List<Art> = emptyList())
 
@@ -95,10 +101,48 @@ private fun parseDetalle(run: JSONObject, jobs: JSONObject): Detalle {
             val p = ss.getJSONObject(k)
             Paso(p.str("name"), p.str("status"), p.str("conclusion"), Gh.dur(p.str("started_at"), p.str("completed_at")))
         }
-        Trabajo(j.str("name"), j.str("status"), j.str("conclusion"), Gh.dur(j.str("started_at"), j.str("completed_at")), ps)
+        Trabajo(j.str("name"), j.str("status"), j.str("conclusion"), Gh.dur(j.str("started_at"), j.str("completed_at")), ps, j.optLong("id"))
     }
     return Detalle(run.str("display_title"), "${run.str("name")} #${run.optInt("run_number")} · ${run.str("head_branch")}",
         run.str("status"), run.str("conclusion"), Gh.progress(jobs), ts)
+}
+
+private val SELLO = Regex("^\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z ?")
+private val MARCA = Regex("^(e: |error(\\[|:)|FAILURE: |\\* What went wrong|Process completed)", RegexOption.IGNORE_CASE)
+
+/** Saca del registro de un trabajo la parte donde empieza el error: un resumen corto y el bloque completo. */
+private fun extraerFallo(log: String, t: Trabajo): Fallo {
+    val l = log.lines()
+        .map { it.replace(SELLO, "").replace("##[error]", "").replace(Regex("file:///home/runner/work/[^/]+/[^/]+/"), "") }
+        .filterNot { it.startsWith("##[group]") || it.startsWith("##[endgroup]") }
+    val i = l.indexOfFirst { MARCA.containsMatchIn(it) }
+    val desde = if (i < 0) maxOf(0, l.size - 40) else maxOf(0, i - 1)
+    val sec = l.subList(desde, minOf(l.size, desde + 120)).filter { it.isNotBlank() }
+    val paso = t.pasos.firstOrNull { it.co == "failure" }?.n ?: t.n
+    return Fallo(paso, sec.take(12).joinToString("\n"), sec.joinToString("\n"))
+}
+
+@Composable
+private fun TarjetaFallo(repo: String, titulo: String, f: Fallo) {
+    val ctx = LocalContext.current
+    val c = MaterialTheme.colorScheme
+    Surface(shape = RoundedCornerShape(28.dp), color = c.errorContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp)) {
+            Text("Dónde falló", style = MaterialTheme.typography.titleMediumEmphasized, color = c.onErrorContainer)
+            Text(f.paso, style = MaterialTheme.typography.bodySmall, color = c.onErrorContainer.copy(alpha = 0.8f))
+            Spacer(Modifier.height(10.dp))
+            Text(
+                f.resumen, color = c.onErrorContainer, maxLines = 14, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp)
+            )
+            Spacer(Modifier.height(12.dp))
+            FilledTonalButton(onClick = {
+                val cb = ctx.getSystemService(ClipboardManager::class.java)
+                cb.setPrimaryClip(ClipData.newPlainText("error", "$repo · $titulo\nPaso: ${f.paso}\n\n${f.completo}"))
+                Toast.makeText(ctx, "Error copiado", Toast.LENGTH_SHORT).show()
+            }) { Text("Copiar todo") }
+        }
+    }
 }
 
 @Composable
@@ -210,6 +254,7 @@ fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
     var d by remember(id) { mutableStateOf<Detalle?>(null) }
+    var fallo by remember(id) { mutableStateOf<Fallo?>(null) }
     var error by remember(id) { mutableStateOf<String?>(null) }
     LaunchedEffect(id) {
         while (true) {
@@ -222,6 +267,16 @@ fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
             r.onSuccess { d = it; error = null }.onFailure { error = it.message ?: "Error" }
             if (r.getOrNull()?.st == "completed") break
             delay(5000)
+        }
+    }
+    LaunchedEffect(d?.st, d?.co) {
+        val x = d
+        if (x != null && x.st == "completed" && x.co == "failure" && fallo == null) {
+            val t = x.trabajos.firstOrNull { it.co == "failure" }
+            if (t != null && t.id != 0L) {
+                val log = withContext(Dispatchers.IO) { Core.log(Gh.token(ctx), repo, t.id.toString()) }
+                if (!log.startsWith("ERR:")) fallo = extraerFallo(log, t)
+            }
         }
     }
     Column(Modifier.fillMaxSize()) {
@@ -252,6 +307,8 @@ fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
                         }
                     }
                 }
+                val f = fallo
+                if (f != null) item { TarjetaFallo(repo, x.titulo, f) }
                 if (x.arts.isNotEmpty()) {
                     item { Text("Archivos", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(start = 8.dp, top = 8.dp)) }
                     items(x.arts, key = { it.id }) { a -> FilaArchivo(repo, a) }

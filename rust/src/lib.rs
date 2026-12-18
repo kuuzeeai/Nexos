@@ -70,6 +70,28 @@ fn descargar(token: &str, repo: &str, id: &str, dest: &str) -> Result<String, St
     Ok("OK".into())
 }
 
+/// Texto del registro de un trabajo. La redirección se sigue sin el token.
+fn log_trabajo(token: &str, repo: &str, job: &str) -> Result<String, String> {
+    let agente = ureq::AgentBuilder::new().redirects(0).build();
+    let r = agente.get(&format!("https://api.github.com/repos/{}/actions/jobs/{}/logs", repo, job))
+        .set("Authorization", &format!("Bearer {}", token))
+        .set("Accept", "application/vnd.github+json")
+        .set("X-GitHub-Api-Version", "2022-11-28")
+        .set("User-Agent", "avisador")
+        .timeout(Duration::from_secs(30))
+        .call();
+    let resp = match r {
+        Ok(x) => x,
+        Err(ureq::Error::Status(c, x)) if (300..400).contains(&c) => x,
+        Err(ureq::Error::Status(404, _)) => return Err("Registro no disponible".into()),
+        Err(ureq::Error::Status(c, _)) => return Err(format!("GitHub respondió {}", c)),
+        Err(_) => return Err("Sin conexión".into()),
+    };
+    let url = resp.header("location").ok_or("Sin enlace del registro")?.to_string();
+    let r2 = ureq::get(&url).timeout(Duration::from_secs(60)).call().map_err(|_| "No se pudo bajar el registro".to_string())?;
+    r2.into_string().map_err(|e| e.to_string())
+}
+
 fn salida(env: &mut JNIEnv, r: Result<String, String>) -> jstring {
     let s = match r { Ok(s) => s, Err(e) => format!("ERR:{}", e) };
     env.new_string(s).unwrap().into_raw()
@@ -101,5 +123,14 @@ pub extern "system" fn Java_com_kuuzeeai_avisador_Core_descargar(mut env: JNIEnv
     let i = texto(&mut env, &id);
     let d = texto(&mut env, &dest);
     let res = descargar(&t, &r, &i, &d);
+    salida(&mut env, res)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_avisador_Core_log(mut env: JNIEnv, _c: JClass, token: JString, repo: JString, job: JString) -> jstring {
+    let t = texto(&mut env, &token);
+    let r = texto(&mut env, &repo);
+    let j = texto(&mut env, &job);
+    let res = log_trabajo(&t, &r, &j);
     salida(&mut env, res)
 }

@@ -1,6 +1,5 @@
 package com.kuuzeeai.avisador
 
-import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -57,6 +56,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 sealed interface Pant
+data object PIntro : Pant
 data object PToken : Pant
 data object PRepos : Pant
 data object PAjustes : Pant
@@ -65,7 +65,7 @@ data class PRuns(val repo: String) : Pant
 data class PRun(val repo: String, val id: Long) : Pant
 
 private fun atras(p: Pant): Pant = when (p) {
-    is PRun -> PRuns(p.repo); is PRuns -> PRepos; PApariencia -> PAjustes; PAjustes -> PRepos; PToken -> PAjustes; PRepos -> PRepos
+    is PRun -> PRuns(p.repo); is PRuns -> PRepos; PApariencia -> PAjustes; PAjustes -> PRepos; PToken -> PAjustes; PRepos -> PRepos; PIntro -> PIntro
 }
 
 /** Pantallas desde la raíz hasta [p], para que "atrás" funcione aunque se abra directo (p. ej. desde un aviso). */
@@ -74,7 +74,7 @@ private fun cadena(p: Pant): List<Pant> {
     var x = p
     while (true) {
         l.add(0, x)
-        if (x == PRepos || x == PToken) break
+        if (x == PRepos || x == PToken || x == PIntro) break
         x = atras(x)
     }
     return l
@@ -87,7 +87,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         enableEdgeToEdge()
-        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         route(intent)
         setContent { AvTheme { Raiz(nav, reanudado) { nav = it } } }
     }
@@ -97,6 +96,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); route(i) }
 
     private fun route(i: Intent?) {
+        if (!Intro.hecha(this)) { nav = PIntro; return }
         if (Gh.token(this).isEmpty()) { nav = PToken; return }
         try { startForegroundService(Intent(this, Watcher::class.java)) } catch (e: Exception) {}
         val r = i?.getStringExtra("repo")
@@ -161,13 +161,13 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
             while (pila.size > i + 1) pila.removeAt(pila.size - 1)
             OrigenToque.tomar()
         } else {
-            if (nav is PRepos) pila.clear()
+            if (nav is PRepos || (nav is PToken && Gh.token(ctx).isEmpty())) pila.clear()
             pila.add(nav)
             if (nav !in vivas) vivas.add(nav)
         }
     }
 
-    val puedeAtras = pila.size > 1 || (nav != PRepos && nav != PToken)
+    val puedeAtras = pila.size > 1 || (nav != PRepos && nav != PToken && nav != PIntro)
     PredictiveBackHandler(enabled = puedeAtras) { eventos ->
         try {
             eventos.collect { progresoAtras = it.progress }
@@ -186,6 +186,12 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                 alIr = { vivas.remove(p) }
             ) {
                 when (p) {
+                    PIntro -> Presentacion(reanudado) {
+                        if (Gh.token(ctx).isEmpty()) ir(PToken) else {
+                            try { ctx.startForegroundService(Intent(ctx, Watcher::class.java)) } catch (e: Exception) {}
+                            ir(PRepos)
+                        }
+                    }
                     PToken -> Conectar(
                         alConectar = { t ->
                             Gh.saveToken(ctx, t)

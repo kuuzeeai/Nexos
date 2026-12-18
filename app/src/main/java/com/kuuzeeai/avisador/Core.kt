@@ -5,5 +5,6 @@ object Core {
     init { System.loadLibrary("avisador_core") }
     external fun get(token: String, path: String): String
     external fun repos(token: String): String
+    external fun log(token: String, repo: String, job: String): String
     external fun descargar(token: String, repo: String, id: String, dest: String): String
 }
