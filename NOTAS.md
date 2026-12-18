@@ -3,3 +3,4 @@ Mini app: muestra avisos emergentes enviados por adb (am broadcast -n com.kuuzee
 Firma fija: secrets KEYSTORE_B64/KEYSTORE_PASSWORD; copia en ~/.claude-keys/avisador.p12 (no borrar). Aviso con progreso: --ei nid N --ei progress P.
 19 dic: icono GitHub (ic_github, ic_launcher) y aviso "Compilando: N%" con titulo = nombre de la app. Sin probar.
 19 dic: setLargeIcon ic_github_dark (HyperOS mostraba robot). Sin probar.
+18 dic: icono launcher ahora PNG (mipmap, logo GitHub real generado con rsvg-convert desde ic_github); manifest usa @mipmap/ic_launcher. HyperOS mostraba robot con el icono XML. Sin probar.
