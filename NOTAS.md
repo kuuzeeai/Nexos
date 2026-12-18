@@ -31,3 +31,4 @@ Instalar APK de Actions -> pegar token (fine-grained: Actions+Metadata lectura, 
 Última ejecución de cada repo sale en cuadro grande. Watcher ya no avisa al empezar (solo al terminar). Aviso "Terminó ✓" tiene botón Instalar (abre la app, baja el APK y abre el instalador). Sin probar.
 Idea pendiente: quitar el Watcher; avisar desde el workflow (FCM/ntfy) al terminar.
 Firebase/FCM probado y descartado (llegaba igual de tarde): vuelve el Watcher. Secreto FCM_KEY sigue en el repo, sin uso. El botón Instalar del aviso abre InstalarActivity (translúcida): baja el APK y abre el instalador sin mostrar la app. Sin probar.
+Puntos naranjas quitados (prueba).

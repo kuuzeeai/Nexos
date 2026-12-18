@@ -262,11 +262,8 @@ private fun CuadroRepo(r: Repo, i: Int, alTocar: () -> Unit) {
     val alto = if (i == 0) 200.dp else listOf(176, 224, 192, 240)[(i - 1) % 4].dp
     val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co)} · ${Gh.ago(r.creado)}") +
         "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val sinBajar = r.co == "success" && r.id != 0L && Instalar.bajado(ctx, r.n) != r.id
     Surface(onClick = alTocar, shape = RoundedCornerShape(36.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto)) {
         Box(Modifier.fillMaxSize()) {
-            if (sinBajar) Box(Modifier.align(Alignment.TopEnd).padding(18.dp).size(16.dp).background(androidx.compose.ui.graphics.Color(0xFFFF9800), androidx.compose.foundation.shape.CircleShape))
             Box(Modifier.align(Alignment.BottomEnd).offset(x = 48.dp, y = 48.dp).size(150.dp).background(tinta.copy(alpha = 0.08f), blob))
             Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Insignia(r.st, r.co, 52.dp)
