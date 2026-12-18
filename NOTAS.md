@@ -6,6 +6,9 @@ Firma fija: secrets KEYSTORE_B64/KEYSTORE_PASSWORD; copia en ~/.claude-keys/avis
 UI en Compose M3 Expressive (estilo Gallery/Jikai: LargeFlexibleTopAppBar, formas MaterialShapes que giran al compilar, tarjetas 28-32dp, entrada con resorte, AnimatedContent). Ui.kt (tema, Conectar, Repos), Acciones.kt (Ejecuciones, Ejecucion), MainActivity.kt (navegación).
 Núcleo Rust (rust/, ureq, JNI Core.get / Core.repos): consulta GitHub; repos pide la última ejecución de 40 repos en paralelo. Workflow apk.yml compila con cargo-ndk (arm64).
 
+## Hecho (19 dic, tarde)
+Compiló y conecta (probado: token, ejecución con pasos). Repos ahora en cuadros (LazyVerticalStaggeredGrid, estilo Orion Store). Sección Archivos en la ejecución: Core.descargar (Rust) baja el artefacto, Instalar.kt saca el .apk y abre el instalador (FileProvider). Sin probar.
+
 ## Falta
 Compilar y probar (push hecho, sin ver resultado). Pulir pantallas de ejecuciones y de pasos con el mismo diseño; Ajustes (token, intervalo, avisos) como los de Jikai; mover Watcher a Rust si hace falta.
 
