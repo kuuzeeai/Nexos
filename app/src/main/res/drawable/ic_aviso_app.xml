@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape android:shape="rectangle"><solid android:color="#FFFFFF" /></shape></item>
-    <item>
-        <inset android:drawable="@drawable/ic_icono_github"
-            android:insetLeft="15%" android:insetTop="15%"
-            android:insetRight="15%" android:insetBottom="15%" />
-    </item>
+    <item><shape android:shape="rectangle"><solid android:color="#000000" /></shape></item>
+    <item android:top="8%" android:bottom="8%" android:left="8%" android:right="8%"><shape android:shape="rectangle"><solid android:color="#00C000" /></shape></item>
+    <item android:top="40%" android:bottom="40%" android:left="40%" android:right="40%"><shape android:shape="rectangle"><solid android:color="#FFFFFF" /></shape></item>
 </layer-list>
