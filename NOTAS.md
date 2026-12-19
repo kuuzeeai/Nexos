@@ -65,3 +65,6 @@ Fluidez 2 (19 dic): Entrada(i, clave) anima solo la primera vez (EntradasVistas;
 IA con menos tokens (19 dic): Arreglo.extracto manda archivos >120 líneas solo con ~60 líneas alrededor de cada línea del error; si necesita más responde {"pedir":["ruta"]} (máx 2) y se la manda completa en una segunda llamada. Sin probar.
 
 Scroll lento (19 dic): medido en video ~30 act/s con pausas de 100-150 ms. Causa: cada tarjeta creaba su propia animación infinita (Insignia) y recalculaba las formas toShape() en cada composición. Ahora solo gira la que compila y las formas van en remember (Insignia, CuadroRepo, CuadroEjecucion). Sin probar.
+
+## Hecho (19 dic, noche)
+CuadroEjecucion: cuadros chicos ya no cortan el texto (altura mínima 168dp en vez de aspectRatio, título hasta 6 líneas); insignia de estado más chica (30dp / 46dp grande). Sin probar.

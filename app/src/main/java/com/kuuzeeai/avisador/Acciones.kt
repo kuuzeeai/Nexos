@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -265,19 +266,19 @@ private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit)
         else -> Pair(c.surfaceContainerHigh, c.onSurface)
     }
     val blob = remember(i % 3) { when (i % 3) { 0 -> MaterialShapes.Cookie9Sided; 1 -> MaterialShapes.SoftBurst; else -> MaterialShapes.Cookie12Sided } }.toShape()
-    val tam = Modifier.fillMaxWidth().then(if (grande) Modifier.height(200.dp) else Modifier.aspectRatio(0.82f))
+    val tam = Modifier.fillMaxWidth().then(if (grande) Modifier.height(200.dp) else Modifier.heightIn(min = 168.dp))
     val pad = if (grande) 20.dp else 12.dp
     Surface(onClick = alTocar, shape = RoundedCornerShape(if (grande) 36.dp else 24.dp), color = fondo, modifier = tam) {
-        Box(Modifier.fillMaxSize()) {
+        Box(if (grande) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
             val g = if (grande) 150.dp else 84.dp
             Box(Modifier.align(Alignment.BottomEnd).offset(x = g / 3, y = g / 3).size(g).background(tinta.copy(alpha = 0.08f), blob))
-            Column(Modifier.fillMaxSize().padding(pad), verticalArrangement = Arrangement.SpaceBetween) {
-                Insignia(e.st, e.co, if (grande) 52.dp else 36.dp)
+            Column(if (grande) Modifier.fillMaxSize().padding(pad) else Modifier.fillMaxWidth().padding(pad), verticalArrangement = if (grande) Arrangement.SpaceBetween else Arrangement.spacedBy(10.dp)) {
+                Insignia(e.st, e.co, if (grande) 46.dp else 30.dp)
                 Column {
                     Text(
                         e.titulo, color = tinta, overflow = TextOverflow.Ellipsis,
                         style = if (grande) MaterialTheme.typography.titleLargeEmphasized else MaterialTheme.typography.labelLarge,
-                        maxLines = if (grande) 2 else 3
+                        maxLines = if (grande) 2 else 6, minLines = if (grande) 1 else 3
                     )
                     val s2 = if (grande) "#${e.num} · ${e.rama} · ${e.hace}" else "#${e.num} · ${e.hace}"
                     Text(s2, style = if (grande) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
