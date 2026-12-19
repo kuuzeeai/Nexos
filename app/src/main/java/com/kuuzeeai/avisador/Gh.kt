@@ -79,9 +79,9 @@ object Gh {
         }
     }
 
-    fun dur(a: String, b: String): String {
+    fun dur(a: String, b: String, ahora: Long = System.currentTimeMillis()): String {
         if (a.isEmpty()) return ""
-        val end = if (b.isEmpty()) System.currentTimeMillis() else time(b)
+        val end = if (b.isEmpty()) ahora else time(b)
         val s = maxOf((end - time(a)) / 1000, 0)
         return if (s < 60) "${s}s" else "${s / 60}m ${s % 60}s"
     }

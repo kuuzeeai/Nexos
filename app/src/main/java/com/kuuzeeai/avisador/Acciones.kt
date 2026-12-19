@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
+import androidx.compose.animation.animateContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,10 +73,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 
 data class Ej(val id: Long, val titulo: String, val sub: String, val st: String, val co: String, val num: Int = 0, val rama: String = "", val hace: String = "")
-data class Paso(val n: String, val st: String, val co: String, val dur: String)
-data class Trabajo(val n: String, val st: String, val co: String, val dur: String, val pasos: List<Paso>, val id: Long = 0)
+data class Paso(val n: String, val st: String, val co: String, val dur: String, val ini: String = "", val fin: String = "")
+data class Trabajo(val n: String, val st: String, val co: String, val dur: String, val pasos: List<Paso>, val id: Long = 0, val ini: String = "", val fin: String = "")
 class Fallo(val paso: String, val resumen: String, val completo: String)
 data class Art(val id: Long, val n: String, val tam: Long, val exp: Boolean)
+object Memoria { val ejs = HashMap<String, List<Ej>>(); val dets = HashMap<Long, Detalle>() }
 data class Detalle(val titulo: String, val sub: String, val st: String, val co: String, val prog: Int, val trabajos: List<Trabajo>, val arts: List<Art> = emptyList())
 
 private fun parseRuns(s: String): List<Ej> {
@@ -103,9 +105,9 @@ private fun parseDetalle(run: JSONObject, jobs: JSONObject): Detalle {
         val ss = j.optJSONArray("steps")
         val ps = if (ss == null) emptyList() else (0 until ss.length()).map { k ->
             val p = ss.getJSONObject(k)
-            Paso(p.str("name"), p.str("status"), p.str("conclusion"), Gh.dur(p.str("started_at"), p.str("completed_at")))
+            Paso(p.str("name"), p.str("status"), p.str("conclusion"), Gh.dur(p.str("started_at"), p.str("completed_at")), p.str("started_at"), p.str("completed_at"))
         }
-        Trabajo(j.str("name"), j.str("status"), j.str("conclusion"), Gh.dur(j.str("started_at"), j.str("completed_at")), ps, j.optLong("id"))
+        Trabajo(j.str("name"), j.str("status"), j.str("conclusion"), Gh.dur(j.str("started_at"), j.str("completed_at")), ps, j.optLong("id"), j.str("started_at"), j.str("completed_at"))
     }
     return Detalle(run.str("display_title"), "${run.str("name")} #${run.optInt("run_number")} · ${run.str("head_branch")}",
         run.str("status"), run.str("conclusion"), Gh.progress(jobs), ts)
@@ -283,12 +285,12 @@ private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit)
 @Composable
 fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
     val ctx = LocalContext.current
-    var lista by remember(repo) { mutableStateOf<List<Ej>?>(null) }
+    var lista by remember(repo) { mutableStateOf<List<Ej>?>(Memoria.ejs[repo]) }
     var error by remember(repo) { mutableStateOf<String?>(null) }
     LaunchedEffect(repo) {
         while (true) {
             val r = withContext(Dispatchers.IO) { runCatching { parseRuns(Gh.get(ctx, "/repos/$repo/actions/runs?per_page=30")) } }
-            r.onSuccess { lista = it; error = null }.onFailure { error = it.message ?: "Error" }
+            r.onSuccess { lista = it; Memoria.ejs[repo] = it; error = null }.onFailure { error = it.message ?: "Error" }
             delay(10000)
         }
     }
@@ -318,11 +320,12 @@ fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
 fun Ejecucion(repo: String, id: Long, alIa: () -> Unit, alVolver: () -> Unit) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
-    var d by remember(id) { mutableStateOf<Detalle?>(null) }
+    var d by remember(id) { mutableStateOf<Detalle?>(Memoria.dets[id]) }
     var fallo by remember(id) { mutableStateOf<Fallo?>(null) }
     var error by remember(id) { mutableStateOf<String?>(null) }
     var tick by remember(id) { mutableStateOf(0) }
     var accion by remember(id) { mutableStateOf(false) }
+    val ahora by androidx.compose.runtime.produceState(System.currentTimeMillis()) { while (true) { delay(1000); if (d?.st != "completed") value = System.currentTimeMillis() } }
     val sc = rememberCoroutineScope()
     LaunchedEffect(id, tick) {
         while (true) {
@@ -332,7 +335,7 @@ fun Ejecucion(repo: String, id: Long, alIa: () -> Unit, alVolver: () -> Unit) {
                     if (det.st == "completed") det.copy(arts = runCatching { parseArts(Gh.get(ctx, "/repos/$repo/actions/runs/$id/artifacts")) }.getOrDefault(emptyList())) else det
                 }
             }
-            r.onSuccess { d = it; error = null }.onFailure { error = it.message ?: "Error" }
+            r.onSuccess { d = it; Memoria.dets[id] = it; error = null }.onFailure { error = it.message ?: "Error" }
             if (r.getOrNull()?.st == "completed") break
             delay(5000)
         }
@@ -394,19 +397,19 @@ fun Ejecucion(repo: String, id: Long, alIa: () -> Unit, alVolver: () -> Unit) {
                 }
                 itemsIndexed(x.trabajos) { i, t ->
                     Entrada(i) {
-                        Surface(shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+                        Surface(shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().animateContentSize()) {
                             Column(Modifier.padding(20.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Insignia(t.st, t.co, 40.dp)
                                     Text(t.n, style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f).padding(start = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(t.dur, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+                                    Text(if (t.fin.isEmpty() && t.ini.isNotEmpty()) Gh.dur(t.ini, t.fin, ahora) else t.dur, style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
                                 }
                                 t.pasos.forEach { p ->
                                     val (sym, col) = Gh.state(p.st, p.co)
                                     Row(Modifier.padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text(sym, color = Color(col), modifier = Modifier.padding(end = 12.dp))
                                         Text(p.n, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(p.dur, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+                                        Text(if (p.fin.isEmpty() && p.ini.isNotEmpty()) Gh.dur(p.ini, p.fin, ahora) else p.dur, style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
                                     }
                                 }
                             }

@@ -57,3 +57,5 @@ Probado (19 dic): burbuja de fallo (503/400) con Cambiar modelo + reintentar, pr
 Prueba 4 a propósito (19 dic): ic_reintentar.xml fillColor="@color/noexiste" (error de recurso). Si la IA no lo arregla, volver a #000000.
 
 Fix (19 dic): errores de recurso salen como "com.kuuzeeai.avisador.app-main-35:/drawable/x.xml:2"; Arreglo.proponer ahora lo mapea a app/src/main/res/... (antes decía "No pude ubicar los archivos"). Error de prueba del recurso quitado para poder compilar el APK nuevo; falta reponerlo y probar.
+
+Prueba 5 + fluidez (19 dic): repuesto error de recurso en ic_reintentar.xml (fillColor="@color/noexiste"; si la IA no lo arregla, volver a #000000). Fluidez: Memoria (caché en RAM de lista de ejecuciones y detalle, abre al instante y refresca), cronómetro de trabajos/pasos corre cada 1 s (Gh.dur con ahora; Paso/Trabajo guardan ini/fin), animateContentSize en el cuadro de trabajo. Sin probar.
