@@ -117,7 +117,7 @@ private val MARCA = Regex("^(e: |error(\\[|:)|FAILURE: |\\* What went wrong|Proc
 /** Saca del registro de un trabajo la parte donde empieza el error: un resumen corto y el bloque completo. */
 private fun extraerFallo(log: String, t: Trabajo): Fallo {
     val l = log.lines()
-        .map { it.replace(SELLO, "").replace("##[error]", "").replace(Regex("file:///home/runner/work/[^/]+/[^/]+/"), "") }
+        .map { it.replace(SELLO, "").replace("##[error]", "").replace(Regex("(file://)?/home/runner/work/[^/]+/[^/]+/"), "") }
         .filterNot { it.startsWith("##[group]") || it.startsWith("##[endgroup]") }
     val i = l.indexOfFirst { MARCA.containsMatchIn(it) }
     val desde = if (i < 0) maxOf(0, l.size - 40) else maxOf(0, i - 1)
