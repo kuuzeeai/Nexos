@@ -16,6 +16,34 @@ object Arreglo {
         "{\"resumen\":\"qué arreglas, en español, una o dos frases\",\"cambios\":[{\"ruta\":\"ruta exacta del archivo\",\"buscar\":\"texto EXACTO que existe una sola vez en el archivo\",\"reemplazo\":\"texto nuevo\"}]}. " +
         "Haz el cambio mínimo y no toques nada más. Si no puedes arreglarlo con seguridad, devuelve cambios vacío y explica por qué en resumen."
 
+    // Hilo por repo: lo ya aplicado por la IA mientras la compilación siga fallando. Se cierra cuando compila bien.
+    private fun sp(c: Context) = c.getSharedPreferences("ia_hilo", Context.MODE_PRIVATE)
+    private fun hilo(c: Context, repo: String): JSONArray = runCatching { JSONArray(sp(c).getString(repo, "[]")) }.getOrDefault(JSONArray())
+    fun numero(c: Context, repo: String): Int = hilo(c, repo).length() + 1
+    fun cerrar(c: Context, repo: String) { if (sp(c).contains(repo)) sp(c).edit().remove(repo).apply() }
+    /** Guarda lo que se acaba de subir para que el siguiente intento sepa qué se probó. */
+    fun registrar(c: Context, repo: String, p: Propuesta) {
+        val h = hilo(c, repo)
+        val cs = JSONArray()
+        for (x in p.cambios) cs.put(JSONObject().put("ruta", x.ruta).put("buscar", x.buscar.take(600)).put("reemplazo", x.reemplazo.take(600)))
+        h.put(JSONObject().put("resumen", p.resumen).put("cambios", cs))
+        val l = JSONArray(); for (i in maxOf(0, h.length() - 4) until h.length()) l.put(h.get(i))
+        sp(c).edit().putString(repo, l.toString()).apply()
+    }
+    private fun previos(c: Context, repo: String): String {
+        val h = hilo(c, repo)
+        if (h.length() == 0) return ""
+        return buildString {
+            append("\n\nIntentos anteriores en este repo (YA están aplicados en los archivos de arriba y la compilación sigue fallando o falla distinto; no los repitas, mira si el error nuevo es consecuencia de ellos o prueba otra cosa):\n")
+            for (i in 0 until h.length()) {
+                val o = h.getJSONObject(i)
+                append(i + 1).append(". ").append(o.optString("resumen")).append("\n")
+                val cs = o.optJSONArray("cambios") ?: continue
+                for (j in 0 until cs.length()) { val x = cs.getJSONObject(j); append("   ").append(x.optString("ruta")).append(": - ").append(x.optString("buscar")).append("  + ").append(x.optString("reemplazo")).append("\n") }
+            }
+        }
+    }
+
     /** Bloqueante: llamar fuera del hilo principal. Lanza Exception con el motivo en español. */
     fun proponer(ctx: Context, repo: String, run: Long, f: Fallo): Propuesta {
         val ref = Ia.activo(ctx)
@@ -37,7 +65,7 @@ object Arreglo {
         val usuario = buildString {
             append("Error de compilación del repo $repo:\n").append(f.completo.take(6000)).append("\n\nArchivos:\n")
             for ((p, c) in archivos) append("\n=== ").append(p).append(" ===\n").append(c).append("\n")
-        }
+        }.let { it + previos(ctx, repo) }
         val txt = Ia.chat(ctx, ref, SISTEMA, usuario)
         val a = txt.indexOf('{'); val b = txt.lastIndexOf('}')
         if (a < 0 || b <= a) throw Exception("La IA no devolvió un cambio válido")

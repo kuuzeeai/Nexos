@@ -325,6 +325,7 @@ fun Repos(
     val c = MaterialTheme.colorScheme
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
+    LaunchedEffect(repos) { repos?.filter { it.co == "success" }?.forEach { Arreglo.cerrar(ctx, it.n) } }
     var descargas by remember { mutableStateOf(mapOf<String, Int>()) }
     var instalando by remember { mutableStateOf(setOf<String>()) }
     Column(Modifier.fillMaxSize()) {

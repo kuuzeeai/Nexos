@@ -165,7 +165,7 @@ private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo) {
     val p = prop
     if (p != null) androidx.compose.material3.AlertDialog(
         onDismissRequest = { if (!subiendo) prop = null },
-        title = { Text(if (p.cambios.isEmpty()) "La IA no pudo arreglarlo" else "Arreglo propuesto") },
+        title = { Text(if (p.cambios.isEmpty()) "La IA no pudo arreglarlo" else "Arreglo propuesto" + Arreglo.numero(ctx, repo).let { if (it > 1) " · intento $it" else "" }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(p.resumen)
@@ -180,7 +180,7 @@ private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo) {
             if (p.cambios.isNotEmpty()) TextButton(enabled = !subiendo, onClick = {
                 sc.launch {
                     subiendo = true
-                    val e = withContext(Dispatchers.IO) { Arreglo.subir(ctx, repo, p) }
+                    val e = withContext(Dispatchers.IO) { Arreglo.subir(ctx, repo, p).also { if (it == null) Arreglo.registrar(ctx, repo, p) } }
                     subiendo = false
                     prop = null
                     Toast.makeText(ctx, e ?: "Subido: compilando de nuevo", Toast.LENGTH_LONG).show()
