@@ -10,4 +10,4 @@ object Core {
 }
 
 // PRUEBA: error a propósito para probar "Arreglar con IA"
-val pruebaError: Int = "esto no es un número"
+val pruebaError: Int = 0
