@@ -15,6 +15,7 @@ object Arreglo {
 
     private const val SISTEMA = "Eres un ingeniero que arregla errores de compilación. Responde SOLO con un objeto JSON, sin texto extra ni bloques de código: " +
         "{\"resumen\":\"qué arreglas, en español, una o dos frases\",\"cambios\":[{\"ruta\":\"ruta exacta del archivo\",\"buscar\":\"texto EXACTO que existe una sola vez en el archivo\",\"reemplazo\":\"texto nuevo\"}]}. " +
+        "De los archivos grandes solo ves un extracto alrededor del error. Si necesitas ver otro archivo o el archivo completo, responde {\"pedir\":[\"ruta\"]} (máximo 2 rutas) en vez de cambios. "+
         "Haz el cambio mínimo y no toques nada más. Si no puedes arreglarlo con seguridad, devuelve cambios vacío y explica por qué en resumen."
 
     // Hilo por repo: lo ya aplicado por la IA mientras la compilación siga fallando. Se cierra cuando compila bien.
@@ -46,6 +47,32 @@ object Arreglo {
     }
 
     /** Bloqueante: llamar fuera del hilo principal. Lanza Exception con el motivo en español. */
+    private fun analizar(txt: String): JSONObject {
+        val a = txt.indexOf('{'); val b = txt.lastIndexOf('}')
+        if (a < 0 || b <= a) throw Exception("La IA no devolvió un cambio válido")
+        return try { JSONObject(txt.substring(a, b + 1)) } catch (e: Exception) { throw Exception("La IA no devolvió un cambio válido") }
+    }
+
+    private fun leer(ctx: Context, repo: String, p: String, sha: String): String? = try {
+        val o = JSONObject(Gh.get(ctx, "/repos/$repo/contents/$p?ref=$sha"))
+        if (o.optLong("size") > 80000) null else String(Base64.decode(o.getString("content"), Base64.DEFAULT), Charsets.UTF_8)
+    } catch (e: Exception) { null }
+
+    /** Archivos de hasta 120 líneas completos; los grandes, solo ~60 líneas alrededor de cada línea del error. */
+    private fun extracto(p: String, c: String, errs: List<Int>): String {
+        val ls = c.split("\n")
+        if (ls.size <= 120 || errs.isEmpty()) return "\n=== $p ===\n$c\n"
+        val rangos = ArrayList<IntRange>()
+        for (n in errs.distinct().sorted().take(8)) {
+            val a = maxOf(1, n - 30); val b = minOf(ls.size, n + 30)
+            val u = rangos.lastOrNull()
+            if (u != null && a <= u.last + 1) rangos[rangos.size - 1] = u.first..maxOf(u.last, b) else rangos.add(a..b)
+        }
+        val sb = StringBuilder("\n=== $p (extracto; el archivo tiene ${ls.size} líneas) ===\n")
+        for (r in rangos) sb.append("[líneas ${r.first}-${r.last}]\n").append(ls.subList(r.first - 1, r.last).joinToString("\n")).append("\n")
+        return sb.toString()
+    }
+
     fun proponer(ctx: Context, repo: String, run: Long, f: Fallo, falloPrevio: String = ""): Propuesta {
         val ref = Ia.activo(ctx)
         if (ref.isBlank()) throw ErrorIa("Primero conecta una IA", true)
@@ -56,26 +83,35 @@ object Arreglo {
             .map { if (RES.matches(it)) "app/src/main/res/" + it.trimStart('/') else it }
             .filter { !it.startsWith("/") && !it.startsWith("..") }.distinct().take(3).toList()
         val archivos = LinkedHashMap<String, String>()
-        for (p in rutas) {
-            try {
-                val o = JSONObject(Gh.get(ctx, "/repos/$repo/contents/$p?ref=$sha"))
-                if (o.optLong("size") > 80000) continue
-                archivos[p] = String(Base64.decode(o.getString("content"), Base64.DEFAULT), Charsets.UTF_8)
-            } catch (e: Exception) {}
+        val lineas = HashMap<String, MutableList<Int>>()
+        for (m in RUTA.findAll(f.completo)) {
+            var p = m.groupValues[1]; if (RES.matches(p)) p = "app/src/main/res/" + p.trimStart('/')
+            val n = m.groupValues[2].toIntOrNull() ?: continue
+            lineas.getOrPut(p) { ArrayList() }.add(n)
         }
+        for (p in rutas) leer(ctx, repo, p, sha)?.let { archivos[p] = it }
         if (archivos.isEmpty()) throw Exception("No pude ubicar los archivos del error; este no se arregla solo")
         val usuario = buildString {
             append("Error de compilación del repo $repo:\n").append(f.completo.take(6000)).append("\n\nArchivos:\n")
-            for ((p, c) in archivos) append("\n=== ").append(p).append(" ===\n").append(c).append("\n")
+            for ((p, c) in archivos) append(extracto(p, c, lineas[p].orEmpty()))
         }.let { it + previos(ctx, repo) }
         var aviso = if (falloPrevio.isBlank()) "" else "\n\nTu respuesta anterior falló: $falloPrevio. Responde de nuevo SOLO con el JSON válido; en \"buscar\" copia el texto EXACTO del archivo y que aparezca una sola vez."
         var ultimo: Exception? = null
         repeat(1) {  // sin reintentos automáticos: el usuario reintenta o cambia de modelo
             try {
-            val txt = Ia.chat(ctx, ref, SISTEMA, usuario + aviso)
-            val a = txt.indexOf('{'); val b = txt.lastIndexOf('}')
-            if (a < 0 || b <= a) throw Exception("La IA no devolvió un cambio válido")
-            val j = try { JSONObject(txt.substring(a, b + 1)) } catch (e: Exception) { throw Exception("La IA no devolvió un cambio válido") }
+            var j = analizar(Ia.chat(ctx, ref, SISTEMA, usuario + aviso))
+            val pid = j.optJSONArray("pedir")
+            if (pid != null && pid.length() > 0 && (j.optJSONArray("cambios")?.length() ?: 0) == 0) {
+                val extra = StringBuilder()
+                for (k in 0 until minOf(pid.length(), 2)) {
+                    val p = pid.optString(k)
+                    if (p.isBlank() || p.startsWith("/") || p.startsWith("..")) continue
+                    val c = archivos[p] ?: leer(ctx, repo, p, sha) ?: continue
+                    archivos[p] = c
+                    extra.append("\n=== ").append(p).append(" (completo) ===\n").append(c).append("\n")
+                }
+                j = analizar(Ia.chat(ctx, ref, SISTEMA, usuario + extra + aviso + "\n\nYa tienes lo que pediste; responde con los cambios."))
+            }
             val arr = j.optJSONArray("cambios") ?: JSONArray()
             val cambios = ArrayList<Cambio>()
             val nuevos = LinkedHashMap(archivos)

@@ -60,4 +60,6 @@ Fix (19 dic): errores de recurso salen como "com.kuuzeeai.avisador.app-main-35:/
 
 Prueba 5 + fluidez (19 dic): repuesto error de recurso en ic_reintentar.xml (fillColor="@color/noexiste"; si la IA no lo arregla, volver a #000000). Fluidez: Memoria (caché en RAM de lista de ejecuciones y detalle, abre al instante y refresca), cronómetro de trabajos/pasos corre cada 1 s (Gh.dur con ahora; Paso/Trabajo guardan ini/fin), animateContentSize en el cuadro de trabajo. Sin probar.
 
-Fluidez 2 (19 dic): Entrada(i, clave) anima solo la primera vez (EntradasVistas; antes se repetía al subir/bajar y volver); precargar() baja en segundo plano las ejecuciones de los 5 repos de arriba al cargar la lista, para que abran sin círculo de carga (~2 s medidos en el video). Sin probar. Idea pendiente: mandar a la IA solo ~60 líneas alrededor del error y dejar que pida más archivos.
+Fluidez 2 (19 dic): Entrada(i, clave) anima solo la primera vez (EntradasVistas; antes se repetía al subir/bajar y volver); precargar() baja en segundo plano las ejecuciones de los 5 repos de arriba al cargar la lista, para que abran sin círculo de carga (~2 s medidos en el video). Sin probar.
+
+IA con menos tokens (19 dic): Arreglo.extracto manda archivos >120 líneas solo con ~60 líneas alrededor de cada línea del error; si necesita más responde {"pedir":["ruta"]} (máx 2) y se la manda completa en una segunda llamada. Sin probar.
