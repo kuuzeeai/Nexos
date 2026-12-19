@@ -170,8 +170,8 @@ fun Insignia(st: String, co: String, tam: Dp = 48.dp) {
             co == "success" -> MaterialShapes.Cookie9Sided
             co == "failure" || co == "timed_out" || co == "startup_failure" -> MaterialShapes.SoftBurst
             else -> MaterialShapes.Circle
-        }.toShape()
-    }
+        }
+    }.toShape()
     // Solo gira (y gasta cuadros) la que está compilando; las demás no animan nada.
     val rot: androidx.compose.runtime.State<Float> = if (activo) rememberInfiniteTransition(label = "giro").animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "g") else remember { mutableStateOf(0f) }
     Box(Modifier.size(tam), Alignment.Center) {

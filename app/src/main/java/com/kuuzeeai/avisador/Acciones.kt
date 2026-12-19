@@ -266,7 +266,7 @@ private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit,
         e.co == "failure" || e.co == "timed_out" -> Pair(c.errorContainer, c.onErrorContainer)
         else -> Pair(c.surfaceContainerHigh, c.onSurface)
     }
-    val blob = remember(i % 3) { when (i % 3) { 0 -> MaterialShapes.Cookie9Sided; 1 -> MaterialShapes.SoftBurst; else -> MaterialShapes.Cookie12Sided }.toShape() }
+    val blob = remember(i % 3) { when (i % 3) { 0 -> MaterialShapes.Cookie9Sided; 1 -> MaterialShapes.SoftBurst; else -> MaterialShapes.Cookie12Sided } }.toShape()
     val tam = Modifier.fillMaxWidth().then(if (grande) Modifier.height(200.dp) else Modifier.aspectRatio(0.82f))
     val pad = if (grande) 20.dp else 12.dp
     var menu by remember { mutableStateOf(false) }
