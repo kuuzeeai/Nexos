@@ -55,3 +55,5 @@ Prueba 3 a propósito (19 dic): Gh.label pide 3er parámetro `corto` sin valor p
 Probado (19 dic): burbuja de fallo (503/400) con Cambiar modelo + reintentar, propuesta de la IA, "intento 2" del hilo y commit de la IA que compila OK. Sin probar: error de recurso (ic_reintentar.xml), que el hilo se cierre tras éxito, aviso Terminó+Instalar, vigilante, .zip, cancelar, instalar última.
 
 Prueba 4 a propósito (19 dic): ic_reintentar.xml fillColor="@color/noexiste" (error de recurso). Si la IA no lo arregla, volver a #000000.
+
+Fix (19 dic): errores de recurso salen como "com.kuuzeeai.avisador.app-main-35:/drawable/x.xml:2"; Arreglo.proponer ahora lo mapea a app/src/main/res/... (antes decía "No pude ubicar los archivos"). Error de prueba del recurso quitado para poder compilar el APK nuevo; falta reponerlo y probar.

@@ -10,6 +10,7 @@ object Arreglo {
     class Cambio(val ruta: String, val buscar: String, val reemplazo: String)
     class Propuesta(val resumen: String, val cambios: List<Cambio>, val nuevos: Map<String, String>, val rama: String, val sha: String)
 
+    private val RES = Regex("""/?(drawable|mipmap|layout|menu|anim|color|xml|values)[A-Za-z0-9-]*/[A-Za-z0-9_.-]+\.xml""")
     private val RUTA = Regex("""([A-Za-z0-9_./-]+\.(?:kt|kts|rs|java|xml|yml|yaml|toml|gradle|json|py|js|ts)):(\d+)""")
 
     private const val SISTEMA = "Eres un ingeniero que arregla errores de compilación. Responde SOLO con un objeto JSON, sin texto extra ni bloques de código: " +
@@ -52,6 +53,7 @@ object Arreglo {
         val sha = r.str("head_sha")
         val rama = r.str("head_branch")
         val rutas = RUTA.findAll(f.completo).map { it.groupValues[1] }
+            .map { if (RES.matches(it)) "app/src/main/res/" + it.trimStart('/') else it }
             .filter { !it.startsWith("/") && !it.startsWith("..") }.distinct().take(3).toList()
         val archivos = LinkedHashMap<String, String>()
         for (p in rutas) {
