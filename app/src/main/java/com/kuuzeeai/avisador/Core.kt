@@ -8,3 +8,6 @@ object Core {
     external fun log(token: String, repo: String, job: String): String
     external fun descargar(token: String, repo: String, id: String, dest: String): String
 }
+
+// PRUEBA: error a propósito para probar "Arreglar con IA"
+val pruebaError: Int = "esto no es un número"

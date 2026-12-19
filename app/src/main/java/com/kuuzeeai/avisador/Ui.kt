@@ -283,17 +283,12 @@ private fun CuadroRepo(r: Repo, i: Int, estado: Int, instalando: Boolean, acc: A
         "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")
     Surface(shape = RoundedCornerShape(36.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(36.dp)).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
         Box(Modifier.fillMaxSize()) {
-            if (r.co == "success" && r.id != 0L) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(14.dp).size(46.dp).zIndex(1f)
-                        .clip(MaterialShapes.Cookie9Sided.toShape()).background(tinta.copy(alpha = 0.14f))
-                        .clickable(onClick = acc.instalar),
-                    Alignment.Center
-                ) {
-                    if (instalando) LoadingIndicator(Modifier.size(26.dp), color = tinta) else Icon(painterResource(R.drawable.ic_descargar), "Instalar la última", Modifier.size(22.dp), tint = tinta)
-                }
-            }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(28.dp), containerColor = c.surfaceContainerHighest, offset = DpOffset(20.dp, 0.dp)) {
+                if (r.co == "success" && r.id != 0L) DropdownMenuItem(
+                    text = { Text(if (instalando) "Descargando…" else "Instalar la última", color = c.onSurface) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_descargar), null, Modifier.size(20.dp), tint = c.primary) },
+                    onClick = { menu = false; acc.instalar() }
+                )
                 DropdownMenuItem(
                     text = { Text("Descargar código (.zip)", color = c.onSurface) },
                     leadingIcon = { Icon(painterResource(R.drawable.ic_descargar), null, Modifier.size(20.dp), tint = c.primary) },
@@ -350,7 +345,7 @@ fun Repos(
                         val m = repos.count { it.st.isNotEmpty() && it.st != "completed" }
                         val visibles = repos
                         val lista = repos
-                        item(span = StaggeredGridItemSpan.FullLine) { TarjetaCuenta(visibles.size, m, alAjustes) }
+                        item(span = StaggeredGridItemSpan.FullLine) { TarjetaCuenta(visibles.size, repos.filter { it.st.isNotEmpty() && it.st != "completed" }.map { it.n.substringAfter('/') }, alAjustes) }
                         items(
                             count = lista.size, key = { lista[it].n },
                             span = { if (it == 0) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }

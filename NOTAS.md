@@ -42,3 +42,4 @@ Falta: widget, tendencia/duración.
 
 ## Hecho (18 dic, noche 3)
 Quitado fijar/ocultar/chips. Menú de mantener pulsado: solo Descargar código (estilo redondeado). Botón de descarga del cuadro: forma Cookie con tinta del cuadro. Ajustes > "IA para arreglar" (IaUi.kt: lista de proveedores como Destino, clave, modelos, usar). Tarjeta roja: botón "Arreglar con IA" -> diálogo con cambios -> "Aplicar y compilar" (Arreglo.subir, commit por GraphQL). Token necesita Contents: escritura. Sin probar.
+Quitada la flecha de descarga del cuadro: "Instalar la última" va en el menú de mantener pulsado. Tarjeta de cuenta sin "TARJETA DE" y sin círculo en el engranaje; al compilar dice "Compilando · repo1, repo2". ERROR A PROPÓSITO en Core.kt (pruebaError) para probar "Arreglar con IA": si la IA no lo arregla, borrar esas 2 líneas.
