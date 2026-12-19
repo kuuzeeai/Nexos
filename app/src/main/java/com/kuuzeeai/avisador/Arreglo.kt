@@ -66,22 +66,35 @@ object Arreglo {
             append("Error de compilación del repo $repo:\n").append(f.completo.take(6000)).append("\n\nArchivos:\n")
             for ((p, c) in archivos) append("\n=== ").append(p).append(" ===\n").append(c).append("\n")
         }.let { it + previos(ctx, repo) }
-        val txt = Ia.chat(ctx, ref, SISTEMA, usuario)
-        val a = txt.indexOf('{'); val b = txt.lastIndexOf('}')
-        if (a < 0 || b <= a) throw Exception("La IA no devolvió un cambio válido")
-        val j = try { JSONObject(txt.substring(a, b + 1)) } catch (e: Exception) { throw Exception("La IA no devolvió un cambio válido") }
-        val arr = j.optJSONArray("cambios") ?: JSONArray()
-        val cambios = ArrayList<Cambio>()
-        val nuevos = LinkedHashMap(archivos)
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            val ruta = o.str("ruta"); val buscar = o.str("buscar"); val nuevo = o.str("reemplazo")
-            val base = nuevos[ruta] ?: throw Exception("La IA tocó un archivo que no le mostré ($ruta)")
-            if (buscar.isEmpty() || base.split(buscar).size != 2) throw Exception("Un cambio propuesto no coincide con el archivo; intenta de nuevo")
-            nuevos[ruta] = base.replace(buscar, nuevo)
-            cambios.add(Cambio(ruta, buscar, nuevo))
+        var aviso = ""
+        var ultimo: Exception? = null
+        repeat(3) {
+            try {
+            val txt = Ia.chat(ctx, ref, SISTEMA, usuario + aviso)
+            val a = txt.indexOf('{'); val b = txt.lastIndexOf('}')
+            if (a < 0 || b <= a) throw Exception("La IA no devolvió un cambio válido")
+            val j = try { JSONObject(txt.substring(a, b + 1)) } catch (e: Exception) { throw Exception("La IA no devolvió un cambio válido") }
+            val arr = j.optJSONArray("cambios") ?: JSONArray()
+            val cambios = ArrayList<Cambio>()
+            val nuevos = LinkedHashMap(archivos)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val ruta = o.str("ruta"); val buscar = o.str("buscar"); val nuevo = o.str("reemplazo")
+                val base = nuevos[ruta] ?: throw Exception("La IA tocó un archivo que no le mostré ($ruta)")
+                if (buscar.isEmpty() || base.split(buscar).size != 2) throw Exception("Un cambio propuesto no coincide con el archivo; intenta de nuevo")
+                nuevos[ruta] = base.replace(buscar, nuevo)
+                cambios.add(Cambio(ruta, buscar, nuevo))
+            }
+            return Propuesta(j.str("resumen"), cambios, nuevos, rama, sha)
+            } catch (e: Exception) {
+                // Solo se reintentan respuestas mal formadas; los errores de red, clave o saldo salen directo.
+                val m = e.message.orEmpty()
+                if (!m.startsWith("La IA") && !m.startsWith("Un cambio")) throw e
+                ultimo = e
+                aviso = "\n\nTu respuesta anterior falló: $m. Responde de nuevo SOLO con el JSON válido; en \"buscar\" copia el texto EXACTO del archivo y que aparezca una sola vez."
+            }
         }
-        return Propuesta(j.str("resumen"), cambios, nuevos, rama, sha)
+        throw ultimo ?: Exception("La IA no devolvió un cambio válido")
     }
 
     /** Sube los cambios como un solo commit en la misma rama (lanza la compilación). Devuelve null si salió bien o el error. */

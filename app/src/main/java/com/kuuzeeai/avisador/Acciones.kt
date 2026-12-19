@@ -134,6 +134,7 @@ private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo) {
     var pensando by remember { mutableStateOf(false) }
     var subiendo by remember { mutableStateOf(false) }
     var prop by remember { mutableStateOf<Arreglo.Propuesta?>(null) }
+    var motivo by remember { mutableStateOf<String?>(null) }
     Surface(shape = RoundedCornerShape(28.dp), color = c.errorContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp)) {
             Text("Dónde falló", style = MaterialTheme.typography.titleMediumEmphasized, color = c.onErrorContainer)
@@ -153,13 +154,15 @@ private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo) {
                 Button(enabled = !pensando, onClick = {
                     if (Ia.activo(ctx).isBlank()) { Toast.makeText(ctx, "Primero conecta una IA en Ajustes", Toast.LENGTH_LONG).show(); return@Button }
                     sc.launch {
-                        pensando = true
+                        pensando = true; motivo = null
                         val r = withContext(Dispatchers.IO) { runCatching { Arreglo.proponer(ctx, repo, run, f) } }
                         pensando = false
-                        r.onSuccess { prop = it }.onFailure { Toast.makeText(ctx, it.message ?: "Error", Toast.LENGTH_LONG).show() }
+                        r.onSuccess { prop = it }.onFailure { motivo = it.message ?: "Error desconocido" }
                     }
                 }) { if (pensando) LoadingIndicator(Modifier.size(24.dp)) else Text("Arreglar con IA") }
             }
+            val mt = motivo
+            if (mt != null) Text(mt, Modifier.padding(top = 10.dp), color = c.onErrorContainer, style = MaterialTheme.typography.bodySmall)
         }
     }
     val p = prop
