@@ -170,8 +170,8 @@ fun Insignia(st: String, co: String, tam: Dp = 48.dp) {
             co == "success" -> MaterialShapes.Cookie9Sided
             co == "failure" || co == "timed_out" || co == "startup_failure" -> MaterialShapes.SoftBurst
             else -> MaterialShapes.Circle
-        }.toShape()
-    }
+        }
+    }.toShape()
     // Solo gira (y gasta cuadros) la que está compilando; las demás no animan nada.
     val rot: androidx.compose.runtime.State<Float> = if (activo) rememberInfiniteTransition(label = "giro").animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "g") else remember { mutableStateOf(0f) }
     Box(Modifier.size(tam), Alignment.Center) {
@@ -286,8 +286,8 @@ private fun CuadroRepo(r: Repo, i: Int, estado: Int, instalando: Boolean, acc: A
             1 -> MaterialShapes.Cookie9Sided
             2 -> MaterialShapes.SoftBurst
             else -> MaterialShapes.Sunny
-        }.toShape()
-    }
+        }
+    }.toShape()
     val alto = if (i == 0) 200.dp else listOf(176, 224, 192, 240)[(i - 1) % 4].dp
     val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co, corto = true)} · ${Gh.ago(r.creado)}") +
         "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")
