@@ -127,7 +127,7 @@ private fun extraerFallo(log: String, t: Trabajo): Fallo {
 }
 
 @Composable
-private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo, alIa: () -> Unit) {
+private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo, alIa: () -> Unit, corto: Boolean = false) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
     val sc = rememberCoroutineScope()
