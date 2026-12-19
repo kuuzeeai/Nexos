@@ -45,7 +45,7 @@ object Arreglo {
     }
 
     /** Bloqueante: llamar fuera del hilo principal. Lanza Exception con el motivo en español. */
-    fun proponer(ctx: Context, repo: String, run: Long, f: Fallo): Propuesta {
+    fun proponer(ctx: Context, repo: String, run: Long, f: Fallo, falloPrevio: String = ""): Propuesta {
         val ref = Ia.activo(ctx)
         if (ref.isBlank()) throw ErrorIa("Primero conecta una IA", true)
         val r = JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$run"))
@@ -66,9 +66,9 @@ object Arreglo {
             append("Error de compilación del repo $repo:\n").append(f.completo.take(6000)).append("\n\nArchivos:\n")
             for ((p, c) in archivos) append("\n=== ").append(p).append(" ===\n").append(c).append("\n")
         }.let { it + previos(ctx, repo) }
-        var aviso = ""
+        var aviso = if (falloPrevio.isBlank()) "" else "\n\nTu respuesta anterior falló: $falloPrevio. Responde de nuevo SOLO con el JSON válido; en \"buscar\" copia el texto EXACTO del archivo y que aparezca una sola vez."
         var ultimo: Exception? = null
-        repeat(3) {
+        repeat(1) {  // sin reintentos automáticos: el usuario reintenta o cambia de modelo
             try {
             val txt = Ia.chat(ctx, ref, SISTEMA, usuario + aviso)
             val a = txt.indexOf('{'); val b = txt.lastIndexOf('}')

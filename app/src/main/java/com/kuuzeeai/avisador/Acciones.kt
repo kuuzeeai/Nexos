@@ -135,15 +135,28 @@ private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo, alIa
     var subiendo by remember { mutableStateOf(false) }
     var prop by remember { mutableStateOf<Arreglo.Propuesta?>(null) }
     var motivo by remember { mutableStateOf<String?>(null) }
-    var cambiar by remember { mutableStateOf(false) }
+    val arreglar: (String) -> Unit = { previo ->
+        if (Ia.activo(ctx).isBlank()) motivo = "Primero conecta una IA"
+        else sc.launch {
+            pensando = true; motivo = null
+            val r = withContext(Dispatchers.IO) { runCatching { Arreglo.proponer(ctx, repo, run, f, previo) } }
+            pensando = false
+            r.onSuccess { prop = it }.onFailure { motivo = it.message ?: "Error desconocido" }
+        }
+    }
     Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
     val mt = motivo
     androidx.compose.animation.AnimatedVisibility(visible = mt != null) {
         Surface(shape = RoundedCornerShape(24.dp), color = c.inverseSurface, modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(mt.orEmpty(), Modifier.weight(1f), color = c.inverseOnSurface, style = MaterialTheme.typography.bodyMedium)
-                if (cambiar) TextButton(onClick = alIa) { Text("Cambiar modelo", color = c.inversePrimary) }
-                else TextButton(onClick = { motivo = null }) { Text("Cerrar", color = c.inversePrimary) }
+            Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 6.dp)) {
+                Text(mt.orEmpty(), color = c.inverseOnSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = alIa) { Text("Cambiar modelo", color = c.inversePrimary) }
+                    androidx.compose.material3.IconButton(enabled = !pensando, onClick = {
+                        val m = mt.orEmpty()
+                        arreglar(if (m.startsWith("La IA") || m.startsWith("Un cambio")) m else "")
+                    }) { Icon(painterResource(R.drawable.ic_reintentar), "Reintentar", tint = c.inversePrimary) }
+                }
             }
         }
     }
@@ -163,15 +176,7 @@ private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo, alIa
                     cb.setPrimaryClip(ClipData.newPlainText("error", "$repo · $titulo\nPaso: ${f.paso}\n\n${f.completo}"))
                     Toast.makeText(ctx, "Error copiado", Toast.LENGTH_SHORT).show()
                 }) { Text("Copiar") }
-                Button(enabled = !pensando, onClick = {
-                    if (Ia.activo(ctx).isBlank()) { motivo = "Primero conecta una IA"; cambiar = true; return@Button }
-                    sc.launch {
-                        pensando = true; motivo = null; cambiar = false
-                        val r = withContext(Dispatchers.IO) { runCatching { Arreglo.proponer(ctx, repo, run, f) } }
-                        pensando = false
-                        r.onSuccess { prop = it }.onFailure { motivo = it.message ?: "Error desconocido"; cambiar = (it as? ErrorIa)?.cambiarModelo == true }
-                    }
-                }) { if (pensando) LoadingIndicator(Modifier.size(24.dp)) else Text("Arreglar con IA") }
+                Button(enabled = !pensando, onClick = { arreglar("") }                ) { if (pensando) LoadingIndicator(Modifier.size(24.dp)) else Text("Arreglar con IA") }
             }
         }
     }
