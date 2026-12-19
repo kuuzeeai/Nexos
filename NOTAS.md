@@ -67,4 +67,4 @@ IA con menos tokens (19 dic): Arreglo.extracto manda archivos >120 líneas solo 
 Scroll lento (19 dic): medido en video ~30 act/s con pausas de 100-150 ms. Causa: cada tarjeta creaba su propia animación infinita (Insignia) y recalculaba las formas toShape() en cada composición. Ahora solo gira la que compila y las formas van en remember (Insignia, CuadroRepo, CuadroEjecucion). Sin probar.
 
 ## Hecho (19 dic, noche)
-CuadroEjecucion: cuadros chicos con aspectRatio 0.72 (como antes, más altos) para que no se corte la info de abajo; título máx. 3 líneas; label corto (Completado/Agotado) en chicos; insignia más chica (30dp / 46dp grande). Sin probar.
+CuadroEjecucion: cuadros chicos con aspectRatio 0.82 (tamaño original) para que no se corte la info de abajo; título máx. 2 líneas; label corto (Completado/Agotado) en chicos; insignia más chica (30dp / 46dp grande). Sin probar.

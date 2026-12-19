@@ -265,7 +265,7 @@ private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit)
         else -> Pair(c.surfaceContainerHigh, c.onSurface)
     }
     val blob = remember(i % 3) { when (i % 3) { 0 -> MaterialShapes.Cookie9Sided; 1 -> MaterialShapes.SoftBurst; else -> MaterialShapes.Cookie12Sided } }.toShape()
-    val tam = Modifier.fillMaxWidth().then(if (grande) Modifier.height(200.dp) else Modifier.aspectRatio(0.72f))
+    val tam = Modifier.fillMaxWidth().then(if (grande) Modifier.height(200.dp) else Modifier.aspectRatio(0.82f))
     val pad = if (grande) 20.dp else 12.dp
     Surface(onClick = alTocar, shape = RoundedCornerShape(if (grande) 36.dp else 24.dp), color = fondo, modifier = tam) {
         Box(Modifier.fillMaxSize()) {
@@ -277,7 +277,7 @@ private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit)
                     Text(
                         e.titulo, color = tinta, overflow = TextOverflow.Ellipsis,
                         style = if (grande) MaterialTheme.typography.titleLargeEmphasized else MaterialTheme.typography.labelLarge,
-                        maxLines = if (grande) 2 else 3
+                        maxLines = if (grande) 2 else 2
                     )
                     val s2 = if (grande) "#${e.num} · ${e.rama} · ${e.hace}" else "#${e.num} · ${e.hace}"
                     Text(s2, style = if (grande) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
