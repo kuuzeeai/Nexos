@@ -127,7 +127,7 @@ private fun extraerFallo(log: String, t: Trabajo): Fallo {
 }
 
 @Composable
-private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo) {
+private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo, alIa: () -> Unit) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
     val sc = rememberCoroutineScope()
@@ -135,13 +135,25 @@ private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo) {
     var subiendo by remember { mutableStateOf(false) }
     var prop by remember { mutableStateOf<Arreglo.Propuesta?>(null) }
     var motivo by remember { mutableStateOf<String?>(null) }
+    var cambiar by remember { mutableStateOf(false) }
+    Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+    val mt = motivo
+    androidx.compose.animation.AnimatedVisibility(visible = mt != null) {
+        Surface(shape = RoundedCornerShape(24.dp), color = c.inverseSurface, modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(mt.orEmpty(), Modifier.weight(1f), color = c.inverseOnSurface, style = MaterialTheme.typography.bodyMedium)
+                if (cambiar) TextButton(onClick = alIa) { Text("Cambiar modelo", color = c.inversePrimary) }
+                else TextButton(onClick = { motivo = null }) { Text("Cerrar", color = c.inversePrimary) }
+            }
+        }
+    }
     Surface(shape = RoundedCornerShape(28.dp), color = c.errorContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp)) {
             Text("Dónde falló", style = MaterialTheme.typography.titleMediumEmphasized, color = c.onErrorContainer)
             Text(f.paso, style = MaterialTheme.typography.bodySmall, color = c.onErrorContainer.copy(alpha = 0.8f))
             Spacer(Modifier.height(10.dp))
             Text(
-                f.resumen, color = c.onErrorContainer, maxLines = 14, overflow = TextOverflow.Ellipsis,
+                f.resumen, color = c.onErrorContainer, maxLines = 5, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp)
             )
             Spacer(Modifier.height(12.dp))
@@ -152,18 +164,17 @@ private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo) {
                     Toast.makeText(ctx, "Error copiado", Toast.LENGTH_SHORT).show()
                 }) { Text("Copiar") }
                 Button(enabled = !pensando, onClick = {
-                    if (Ia.activo(ctx).isBlank()) { Toast.makeText(ctx, "Primero conecta una IA en Ajustes", Toast.LENGTH_LONG).show(); return@Button }
+                    if (Ia.activo(ctx).isBlank()) { motivo = "Primero conecta una IA"; cambiar = true; return@Button }
                     sc.launch {
-                        pensando = true; motivo = null
+                        pensando = true; motivo = null; cambiar = false
                         val r = withContext(Dispatchers.IO) { runCatching { Arreglo.proponer(ctx, repo, run, f) } }
                         pensando = false
-                        r.onSuccess { prop = it }.onFailure { motivo = it.message ?: "Error desconocido" }
+                        r.onSuccess { prop = it }.onFailure { motivo = it.message ?: "Error desconocido"; cambiar = (it as? ErrorIa)?.cambiarModelo == true }
                     }
                 }) { if (pensando) LoadingIndicator(Modifier.size(24.dp)) else Text("Arreglar con IA") }
             }
-            val mt = motivo
-            if (mt != null) Text(mt, Modifier.padding(top = 10.dp), color = c.onErrorContainer, style = MaterialTheme.typography.bodySmall)
         }
+    }
     }
     val p = prop
     if (p != null) androidx.compose.material3.AlertDialog(
@@ -299,7 +310,7 @@ fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
 
 /** Una ejecución: progreso en vivo y trabajos con sus pasos. */
 @Composable
-fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
+fun Ejecucion(repo: String, id: Long, alIa: () -> Unit, alVolver: () -> Unit) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
     var d by remember(id) { mutableStateOf<Detalle?>(null) }
@@ -371,7 +382,7 @@ fun Ejecucion(repo: String, id: Long, alVolver: () -> Unit) {
                     }
                 }
                 val f = fallo
-                if (f != null) item { TarjetaFallo(repo, id, x.titulo, f) }
+                if (f != null) item { TarjetaFallo(repo, id, x.titulo, f, alIa) }
                 if (x.arts.isNotEmpty()) {
                     item { Text("Archivos", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(start = 8.dp, top = 8.dp)) }
                     items(x.arts, key = { it.id }) { a -> FilaArchivo(repo, a, id) }

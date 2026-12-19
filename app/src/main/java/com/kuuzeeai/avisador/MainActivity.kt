@@ -228,7 +228,7 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                     is PProv -> PantallaProveedor(p.id) { ir(PIa) }
                     PApariencia -> PantallaApariencia { ir(PAjustes) }
                     is PRuns -> Ejecuciones(p.repo, { ir(PRepos) }) { ir(PRun(p.repo, it)) }
-                    is PRun -> Ejecucion(p.repo, p.id) { ir(PRuns(p.repo)) }
+                    is PRun -> Ejecucion(p.repo, p.id, { ir(PIa) }) { ir(PRuns(p.repo)) }
                 }
             }
         }

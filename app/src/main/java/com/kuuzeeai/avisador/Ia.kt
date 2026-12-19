@@ -15,6 +15,9 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /** Un proveedor de modelos con formato OpenAI (el que usan casi todos). [base] no lleva «/chat/completions». */
+/** Error de la IA; [cambiarModelo] = conviene probar otro modelo o proveedor (clave, saldo, modelo inexistente, respuesta vacía). */
+class ErrorIa(mensaje: String, val cambiarModelo: Boolean) : Exception(mensaje)
+
 class Prov(val id: String, val nombre: String, val base: String, val ayuda: String, val enlace: String? = null, val sugeridos: List<String> = emptyList()) {
     val propio: Boolean get() = id == "propio"
 }
@@ -116,7 +119,7 @@ object Ia {
             val k = clave(c, p.id).leer()
             if (k.isNotBlank()) h.setRequestProperty("Authorization", "Bearer " + k.trim())
             val code = h.responseCode
-            if (code !in 200..299) throw Exception(error(p.nombre, code, h.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()))
+            if (code !in 200..299) throw ErrorIa(error(p.nombre, code, h.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()), code in 400..499)
             val t = h.inputStream.bufferedReader().use { it.readText() }.trim()
             val a = if (t.startsWith("[")) JSONArray(t) else JSONObject(t).optJSONArray("data") ?: JSONArray()
             val l = (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("id")?.removePrefix("models/")?.takeIf { s -> s.isNotBlank() } }.distinct().sorted()
@@ -143,11 +146,11 @@ object Ia {
             )
             h.outputStream.use { it.write(cuerpo.toString().toByteArray(Charsets.UTF_8)) }
             val code = h.responseCode
-            if (code !in 200..299) throw Exception(error(p.nombre, code, h.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()))
+            if (code !in 200..299) throw ErrorIa(error(p.nombre, code, h.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()), code in 400..499)
             val t = h.inputStream.bufferedReader().use { it.readText() }
             val m = JSONObject(t).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
             val r = m?.optString("content").orEmpty()
-            if (r.isBlank()) throw Exception("${p.nombre} no devolvió texto")
+            if (r.isBlank()) throw ErrorIa("${p.nombre} no devolvió texto", true)
             return r
         } finally { h.disconnect() }
     }

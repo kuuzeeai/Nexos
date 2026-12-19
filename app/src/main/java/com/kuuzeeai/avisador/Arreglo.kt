@@ -47,7 +47,7 @@ object Arreglo {
     /** Bloqueante: llamar fuera del hilo principal. Lanza Exception con el motivo en español. */
     fun proponer(ctx: Context, repo: String, run: Long, f: Fallo): Propuesta {
         val ref = Ia.activo(ctx)
-        if (ref.isBlank()) throw Exception("Primero conecta una IA en Ajustes")
+        if (ref.isBlank()) throw ErrorIa("Primero conecta una IA", true)
         val r = JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$run"))
         val sha = r.str("head_sha")
         val rama = r.str("head_branch")
@@ -94,7 +94,7 @@ object Arreglo {
                 aviso = "\n\nTu respuesta anterior falló: $m. Responde de nuevo SOLO con el JSON válido; en \"buscar\" copia el texto EXACTO del archivo y que aparezca una sola vez."
             }
         }
-        throw ultimo ?: Exception("La IA no devolvió un cambio válido")
+        throw ErrorIa(ultimo?.message ?: "La IA no devolvió un cambio válido", true)
     }
 
     /** Sube los cambios como un solo commit en la misma rama (lanza la compilación). Devuelve null si salió bien o el error. */
