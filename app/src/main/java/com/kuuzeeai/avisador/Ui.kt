@@ -163,16 +163,19 @@ fun Insignia(st: String, co: String, tam: Dp = 48.dp) {
     val (sym, argb) = if (vacio) Pair("–", Gh.DIM) else Gh.state(st, co)
     val col = Color(argb)
     val activo = !vacio && st != "completed"
-    val forma = when {
-        vacio -> MaterialShapes.Circle
-        activo -> MaterialShapes.Sunny
-        co == "success" -> MaterialShapes.Cookie9Sided
-        co == "failure" || co == "timed_out" || co == "startup_failure" -> MaterialShapes.SoftBurst
-        else -> MaterialShapes.Circle
-    }.toShape()
-    val rot by rememberInfiniteTransition(label = "giro").animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "g")
+    val forma = remember(vacio, activo, co) {
+        when {
+            vacio -> MaterialShapes.Circle
+            activo -> MaterialShapes.Sunny
+            co == "success" -> MaterialShapes.Cookie9Sided
+            co == "failure" || co == "timed_out" || co == "startup_failure" -> MaterialShapes.SoftBurst
+            else -> MaterialShapes.Circle
+        }.toShape()
+    }
+    // Solo gira (y gasta cuadros) la que está compilando; las demás no animan nada.
+    val rot: androidx.compose.runtime.State<Float> = if (activo) rememberInfiniteTransition(label = "giro").animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "g") else remember { mutableStateOf(0f) }
     Box(Modifier.size(tam), Alignment.Center) {
-        Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = if (activo) rot else 0f }.background(col.copy(alpha = 0.22f), forma))
+        Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = rot.value }.background(col.copy(alpha = 0.22f), forma))
         Text(sym, color = col, style = MaterialTheme.typography.titleMedium)
     }
 }
@@ -277,12 +280,14 @@ private fun CuadroRepo(r: Repo, i: Int, estado: Int, instalando: Boolean, acc: A
         1 -> Pair(c.secondaryContainer, c.onSecondaryContainer)
         else -> Pair(c.tertiaryContainer, c.onTertiaryContainer)
     }
-    val blob = when (i % 4) {
-        0 -> MaterialShapes.Cookie12Sided
-        1 -> MaterialShapes.Cookie9Sided
-        2 -> MaterialShapes.SoftBurst
-        else -> MaterialShapes.Sunny
-    }.toShape()
+    val blob = remember(i % 4) {
+        when (i % 4) {
+            0 -> MaterialShapes.Cookie12Sided
+            1 -> MaterialShapes.Cookie9Sided
+            2 -> MaterialShapes.SoftBurst
+            else -> MaterialShapes.Sunny
+        }.toShape()
+    }
     val alto = if (i == 0) 200.dp else listOf(176, 224, 192, 240)[(i - 1) % 4].dp
     val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co, corto = true)} · ${Gh.ago(r.creado)}") +
         "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")

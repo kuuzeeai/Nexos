@@ -63,3 +63,5 @@ Prueba 5 + fluidez (19 dic): repuesto error de recurso en ic_reintentar.xml (fil
 Fluidez 2 (19 dic): Entrada(i, clave) anima solo la primera vez (EntradasVistas; antes se repetía al subir/bajar y volver); precargar() baja en segundo plano las ejecuciones de los 5 repos de arriba al cargar la lista, para que abran sin círculo de carga (~2 s medidos en el video). Sin probar.
 
 IA con menos tokens (19 dic): Arreglo.extracto manda archivos >120 líneas solo con ~60 líneas alrededor de cada línea del error; si necesita más responde {"pedir":["ruta"]} (máx 2) y se la manda completa en una segunda llamada. Sin probar.
+
+Scroll lento (19 dic): medido en video ~30 act/s con pausas de 100-150 ms. Causa: cada tarjeta creaba su propia animación infinita (Insignia) y recalculaba las formas toShape() en cada composición. Ahora solo gira la que compila y las formas van en remember (Insignia, CuadroRepo, CuadroEjecucion). Sin probar.
