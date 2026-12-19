@@ -59,3 +59,5 @@ Prueba 4 a propósito (19 dic): ic_reintentar.xml fillColor="@color/noexiste" (e
 Fix (19 dic): errores de recurso salen como "com.kuuzeeai.avisador.app-main-35:/drawable/x.xml:2"; Arreglo.proponer ahora lo mapea a app/src/main/res/... (antes decía "No pude ubicar los archivos"). Error de prueba del recurso quitado para poder compilar el APK nuevo; falta reponerlo y probar.
 
 Prueba 5 + fluidez (19 dic): repuesto error de recurso en ic_reintentar.xml (fillColor="@color/noexiste"; si la IA no lo arregla, volver a #000000). Fluidez: Memoria (caché en RAM de lista de ejecuciones y detalle, abre al instante y refresca), cronómetro de trabajos/pasos corre cada 1 s (Gh.dur con ahora; Paso/Trabajo guardan ini/fin), animateContentSize en el cuadro de trabajo. Sin probar.
+
+Fluidez 2 (19 dic): Entrada(i, clave) anima solo la primera vez (EntradasVistas; antes se repetía al subir/bajar y volver); precargar() baja en segundo plano las ejecuciones de los 5 repos de arriba al cargar la lista, para que abran sin círculo de carga (~2 s medidos en el video). Sin probar. Idea pendiente: mandar a la IA solo ~60 líneas alrededor del error y dejar que pida más archivos.

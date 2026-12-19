@@ -139,12 +139,17 @@ fun AvTheme(content: @Composable () -> Unit) {
     MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), content = content)
 }
 
-/** Aparece subiendo con un resorte; solo las primeras tarjetas, en cascada. */
+/** Claves que ya se animaron: al volver a verlas (scroll, volver atrás) salen sin animar. */
+object EntradasVistas { val set = HashSet<Any>() }
+
+/** Aparece subiendo con un resorte; solo las primeras tarjetas, en cascada, y solo la primera vez. */
 @Composable
-fun Entrada(i: Int, content: @Composable () -> Unit) {
-    if (i >= 10) { content(); return }
+fun Entrada(i: Int, clave: Any? = null, content: @Composable () -> Unit) {
+    val ya = remember { i >= 10 || (clave != null && clave in EntradasVistas.set) }
+    if (ya) { content(); return }
     val p = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
+        if (clave != null) EntradasVistas.set.add(clave)
         delay(i * 45L)
         p.animateTo(1f, spring(0.75f, Spring.StiffnessLow))
     }
@@ -370,7 +375,7 @@ fun Repos(
                                     }
                                 }
                             )
-                            Entrada(i) { CuadroRepo(r, i, descargas[r.n] ?: 0, r.n in instalando, acc) { alAbrir(r) } }
+                            Entrada(i, r.n) { CuadroRepo(r, i, descargas[r.n] ?: 0, r.n in instalando, acc) { alAbrir(r) } }
                         }
                     }
                 }

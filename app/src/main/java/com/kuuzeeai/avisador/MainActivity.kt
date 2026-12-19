@@ -164,6 +164,7 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
     LaunchedEffect(nav is PRepos) {
         if (nav is PRepos) while (true) { traer(); delay(30000) }
     }
+    LaunchedEffect(repos != null) { repos?.let { precargar(ctx, it.take(5).map { r -> r.n }) } }
     // Al volver a la app (por ejemplo tras el instalador) avisa si quedan APK bajados
     LaunchedEffect(reanudado) { archivos = Instalar.contar(ctx) }
 

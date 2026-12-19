@@ -77,7 +77,14 @@ data class Paso(val n: String, val st: String, val co: String, val dur: String, 
 data class Trabajo(val n: String, val st: String, val co: String, val dur: String, val pasos: List<Paso>, val id: Long = 0, val ini: String = "", val fin: String = "")
 class Fallo(val paso: String, val resumen: String, val completo: String)
 data class Art(val id: Long, val n: String, val tam: Long, val exp: Boolean)
-object Memoria { val ejs = HashMap<String, List<Ej>>(); val dets = HashMap<Long, Detalle>() }
+object Memoria { val ejs = java.util.concurrent.ConcurrentHashMap<String, List<Ej>>(); val dets = java.util.concurrent.ConcurrentHashMap<Long, Detalle>() }
+/** Baja en segundo plano las ejecuciones de los repos de arriba, para que abran al instante. */
+suspend fun precargar(ctx: android.content.Context, repos: List<String>) {
+    for (r in repos) {
+        if (Memoria.ejs.containsKey(r)) continue
+        withContext(Dispatchers.IO) { runCatching { Memoria.ejs[r] = parseRuns(Gh.get(ctx, "/repos/$r/actions/runs?per_page=30")) } }
+    }
+}
 data class Detalle(val titulo: String, val sub: String, val st: String, val co: String, val prog: Int, val trabajos: List<Trabajo>, val arts: List<Art> = emptyList())
 
 private fun parseRuns(s: String): List<Ej> {
@@ -309,7 +316,7 @@ fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
                 l, key = { _, e -> e.id },
                 span = { i, e -> if (i == 0 || e.st != "completed") GridItemSpan(maxLineSpan) else GridItemSpan(1) }
             ) { i, e ->
-                Entrada(i) { CuadroEjecucion(e, i, i == 0 || e.st != "completed") { alAbrir(e.id) } }
+                Entrada(i, e.id) { CuadroEjecucion(e, i, i == 0 || e.st != "completed") { alAbrir(e.id) } }
             }
         }
     }
@@ -396,7 +403,7 @@ fun Ejecucion(repo: String, id: Long, alIa: () -> Unit, alVolver: () -> Unit) {
                     items(x.arts, key = { it.id }) { a -> FilaArchivo(repo, a, id) }
                 }
                 itemsIndexed(x.trabajos) { i, t ->
-                    Entrada(i) {
+                    Entrada(i, "j${id}${t.n}") {
                         Surface(shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().animateContentSize()) {
                             Column(Modifier.padding(20.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
