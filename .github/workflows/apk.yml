@@ -14,9 +14,9 @@ jobs:
         working-directory: rust
       - run: echo "$KEY" | base64 -d > "$RUNNER_TEMP/avisador.p12"
         env: { KEY: "${{ secrets.KEYSTORE_B64 }}" }
-      - run: gradle assembleDebug
+      - run: gradle assembleRelease
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/avisador.p12
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: app/build/outputs/apk/debug/*.apk }
+        with: { name: apk, path: app/build/outputs/apk/release/*.apk }

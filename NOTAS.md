@@ -68,3 +68,6 @@ Scroll lento (19 dic): medido en video ~30 act/s con pausas de 100-150 ms. Causa
 
 ## Hecho (19 dic, noche)
 CuadroEjecucion: cuadros chicos con aspectRatio 0.82 (tamaño original) para que no se corte la info de abajo; título máx. 2 líneas; label corto (Completado/Agotado) en chicos; insignia más chica (30dp / 46dp grande). Sin probar.
+
+## Hecho (19 dic, noche 2)
+Mantener presionada una ejecución -> menú Descargar código (zipball del commit a Descargas, Codigo.kt + Core.codigo) o Eliminar (confirmación; Core.borrar, DELETE run; necesita token con Actions en escritura). Scroll: forma .toShape() ahora dentro de remember (Acciones/Insignia) y build en release con R8 (como Jikai; apk.yml usa assembleRelease). Sin probar.

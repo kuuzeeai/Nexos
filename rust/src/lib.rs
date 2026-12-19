@@ -48,8 +48,36 @@ fn repos(token: &str) -> Result<String, String> {
 
 /// Baja un artefacto (zip) a `dest`. La redirección se sigue sin el token.
 fn descargar(token: &str, repo: &str, id: &str, dest: &str) -> Result<String, String> {
+    bajar_ruta(token, &format!("/repos/{}/actions/artifacts/{}/zip", repo, id), dest)
+}
+
+/// Baja el código (zip) de un commit a `dest`.
+fn codigo(token: &str, repo: &str, sha: &str, dest: &str) -> Result<String, String> {
+    bajar_ruta(token, &format!("/repos/{}/zipball/{}", repo, sha), dest)
+}
+
+/// Elimina una ejecución de Actions.
+fn borrar(token: &str, repo: &str, run: &str) -> Result<String, String> {
+    let r = ureq::delete(&format!("https://api.github.com/repos/{}/actions/runs/{}", repo, run))
+        .set("Authorization", &format!("Bearer {}", token))
+        .set("Accept", "application/vnd.github+json")
+        .set("X-GitHub-Api-Version", "2022-11-28")
+        .set("User-Agent", "avisador")
+        .timeout(Duration::from_secs(20))
+        .call();
+    match r {
+        Ok(_) => Ok("OK".into()),
+        Err(ureq::Error::Status(403, _)) => Err("Sin permiso: el token necesita Actions en escritura".into()),
+        Err(ureq::Error::Status(409, _)) => Err("La ejecución sigue en curso".into()),
+        Err(ureq::Error::Status(404, _)) => Err("La ejecución ya no existe".into()),
+        Err(ureq::Error::Status(c, _)) => Err(format!("GitHub respondió {}", c)),
+        Err(_) => Err("Sin conexión".into()),
+    }
+}
+
+fn bajar_ruta(token: &str, ruta: &str, dest: &str) -> Result<String, String> {
     let agente = ureq::AgentBuilder::new().redirects(0).build();
-    let r = agente.get(&format!("https://api.github.com/repos/{}/actions/artifacts/{}/zip", repo, id))
+    let r = agente.get(&format!("https://api.github.com{}", ruta))
         .set("Authorization", &format!("Bearer {}", token))
         .set("Accept", "application/vnd.github+json")
         .set("X-GitHub-Api-Version", "2022-11-28")
@@ -123,6 +151,25 @@ pub extern "system" fn Java_com_kuuzeeai_avisador_Core_descargar(mut env: JNIEnv
     let i = texto(&mut env, &id);
     let d = texto(&mut env, &dest);
     let res = descargar(&t, &r, &i, &d);
+    salida(&mut env, res)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_avisador_Core_codigo(mut env: JNIEnv, _c: JClass, token: JString, repo: JString, sha: JString, dest: JString) -> jstring {
+    let t = texto(&mut env, &token);
+    let r = texto(&mut env, &repo);
+    let i = texto(&mut env, &sha);
+    let d = texto(&mut env, &dest);
+    let res = codigo(&t, &r, &i, &d);
+    salida(&mut env, res)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_avisador_Core_borrar(mut env: JNIEnv, _c: JClass, token: JString, repo: JString, run: JString) -> jstring {
+    let t = texto(&mut env, &token);
+    let r = texto(&mut env, &repo);
+    let i = texto(&mut env, &run);
+    let res = borrar(&t, &r, &i);
     salida(&mut env, res)
 }
 

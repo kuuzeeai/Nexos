@@ -42,6 +42,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.animation.animateContentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,7 +74,7 @@ import androidx.compose.material3.Button
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 
-data class Ej(val id: Long, val titulo: String, val sub: String, val st: String, val co: String, val num: Int = 0, val rama: String = "", val hace: String = "")
+data class Ej(val id: Long, val titulo: String, val sub: String, val st: String, val co: String, val num: Int = 0, val rama: String = "", val hace: String = "", val sha: String = "")
 data class Paso(val n: String, val st: String, val co: String, val dur: String, val ini: String = "", val fin: String = "")
 data class Trabajo(val n: String, val st: String, val co: String, val dur: String, val pasos: List<Paso>, val id: Long = 0, val ini: String = "", val fin: String = "")
 class Fallo(val paso: String, val resumen: String, val completo: String)
@@ -93,7 +95,7 @@ private fun parseRuns(s: String): List<Ej> {
         val o = a.getJSONObject(it)
         Ej(o.getLong("id"), o.str("display_title"),
             "${o.str("name")} #${o.optInt("run_number")} · ${o.str("head_branch")} · ${Gh.ago(o.str("created_at"))}",
-            o.str("status"), o.str("conclusion"), o.optInt("run_number"), o.str("head_branch"), Gh.ago(o.str("created_at")))
+            o.str("status"), o.str("conclusion"), o.optInt("run_number"), o.str("head_branch"), Gh.ago(o.str("created_at")), o.str("head_sha"))
     }
 }
 
@@ -256,7 +258,7 @@ private fun Cabecera(titulo: String, alVolver: () -> Unit) = Barra(titulo, alVol
 private fun pie(): Dp = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 @Composable
-private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit) {
+private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit, alCodigo: () -> Unit, alBorrar: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val (fondo, tinta) = when {
         e.st != "completed" -> Pair(c.secondaryContainer, c.onSecondaryContainer)
@@ -264,10 +266,17 @@ private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit)
         e.co == "failure" || e.co == "timed_out" -> Pair(c.errorContainer, c.onErrorContainer)
         else -> Pair(c.surfaceContainerHigh, c.onSurface)
     }
-    val blob = remember(i % 3) { when (i % 3) { 0 -> MaterialShapes.Cookie9Sided; 1 -> MaterialShapes.SoftBurst; else -> MaterialShapes.Cookie12Sided } }.toShape()
+    val blob = remember(i % 3) { when (i % 3) { 0 -> MaterialShapes.Cookie9Sided; 1 -> MaterialShapes.SoftBurst; else -> MaterialShapes.Cookie12Sided }.toShape() }
     val tam = Modifier.fillMaxWidth().then(if (grande) Modifier.height(200.dp) else Modifier.aspectRatio(0.82f))
     val pad = if (grande) 20.dp else 12.dp
-    Surface(onClick = alTocar, shape = RoundedCornerShape(if (grande) 36.dp else 24.dp), color = fondo, modifier = tam) {
+    var menu by remember { mutableStateOf(false) }
+    val forma = RoundedCornerShape(if (grande) 36.dp else 24.dp)
+    Box {
+    androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        androidx.compose.material3.DropdownMenuItem(text = { Text("Descargar código") }, onClick = { menu = false; alCodigo() })
+        androidx.compose.material3.DropdownMenuItem(text = { Text("Eliminar") }, onClick = { menu = false; alBorrar() })
+    }
+    Surface(shape = forma, color = fondo, modifier = tam.clip(forma).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
         Box(Modifier.fillMaxSize()) {
             val g = if (grande) 150.dp else 84.dp
             Box(Modifier.align(Alignment.BottomEnd).offset(x = g / 3, y = g / 3).size(g).background(tinta.copy(alpha = 0.08f), blob))
@@ -286,6 +295,7 @@ private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit)
             }
         }
     }
+    }
 }
 
 /** Como entrar a Actions en GitHub: lista de ejecuciones del repositorio (se actualiza sola). */
@@ -294,6 +304,24 @@ fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
     val ctx = LocalContext.current
     var lista by remember(repo) { mutableStateOf<List<Ej>?>(Memoria.ejs[repo]) }
     var error by remember(repo) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    var porBorrar by remember { mutableStateOf<Ej?>(null) }
+    porBorrar?.let { b ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { porBorrar = null },
+            title = { Text("¿Eliminar #${b.num}?") },
+            text = { Text("Se borra esta ejecución de GitHub Actions y sus archivos. No se puede deshacer.") },
+            confirmButton = { TextButton(onClick = {
+                porBorrar = null
+                scope.launch {
+                    val r = withContext(Dispatchers.IO) { Core.borrar(Gh.token(ctx), repo, b.id.toString()) }
+                    if (r.startsWith("ERR:")) Toast.makeText(ctx, r.drop(4), Toast.LENGTH_LONG).show()
+                    else { lista = lista?.filter { it.id != b.id }; Memoria.ejs[repo] = lista ?: emptyList(); Toast.makeText(ctx, "Eliminada", Toast.LENGTH_SHORT).show() }
+                }
+            }) { Text("Eliminar") } },
+            dismissButton = { TextButton(onClick = { porBorrar = null }) { Text("Cancelar") } }
+        )
+    }
     LaunchedEffect(repo) {
         while (true) {
             val r = withContext(Dispatchers.IO) { runCatching { parseRuns(Gh.get(ctx, "/repos/$repo/actions/runs?per_page=30")) } }
@@ -316,7 +344,13 @@ fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
                 l, key = { _, e -> e.id },
                 span = { i, e -> if (i == 0 || e.st != "completed") GridItemSpan(maxLineSpan) else GridItemSpan(1) }
             ) { i, e ->
-                Entrada(i, e.id) { CuadroEjecucion(e, i, i == 0 || e.st != "completed") { alAbrir(e.id) } }
+                Entrada(i, e.id) { CuadroEjecucion(e, i, i == 0 || e.st != "completed", { alAbrir(e.id) }, {
+                    Toast.makeText(ctx, "Bajando código…", Toast.LENGTH_SHORT).show()
+                    scope.launch {
+                        val r = withContext(Dispatchers.IO) { runCatching { Codigo.bajar(ctx, repo, e.sha) }.getOrElse { it.message ?: "Error" } }
+                        Toast.makeText(ctx, r ?: "Guardado en Descargas", Toast.LENGTH_LONG).show()
+                    }
+                }, { porBorrar = e }) }
             }
         }
     }
