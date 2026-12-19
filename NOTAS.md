@@ -51,3 +51,5 @@ Quitado el error de prueba 2 (Gh.label vuelve a 2 parámetros) y pruebaError de 
 Log del error: ahora quita también las rutas absolutas del runner (/home/runner/work/X/X/), para que errores de recursos (AAPT) tengan ruta relativa y la IA pueda abrir el archivo. Plan de prueba del hilo: error 1 en res/drawable/ic_reintentar.xml (fillColor="@color/noexiste", falla antes de compilar Kotlin) y error 2 en Gh.kt (label con 3er parámetro `corto`), para ver "intento 2".
 
 Prueba 3 a propósito (19 dic): Gh.label pide 3er parámetro `corto` sin valor por defecto; falla en Ui.kt y Acciones.kt. Si la IA no lo arregla, quitar `, corto: Boolean` de Gh.kt:39.
+
+Probado (19 dic): burbuja de fallo (503/400) con Cambiar modelo + reintentar, propuesta de la IA, "intento 2" del hilo y commit de la IA que compila OK. Sin probar: error de recurso (ic_reintentar.xml), que el hilo se cierre tras éxito, aviso Terminó+Instalar, vigilante, .zip, cancelar, instalar última.
