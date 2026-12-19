@@ -189,8 +189,8 @@ fun TarjetaCuenta(repos: Int, compilando: List<String>, alAjustes: () -> Unit, m
                 if (f != null) Image(f.asImageBitmap(), "Foto de perfil", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 else Text(login.take(1).uppercase(), fontSize = 30.sp, color = Color.White)
             }
-            Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 18.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                Column {
+            Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = 18.dp)) {
+                Column(Modifier.align(Alignment.CenterStart)) {
                     Text(
                         nombre.ifEmpty { login.ifEmpty { "…" } }, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF15161A),
                         maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -199,7 +199,7 @@ fun TarjetaCuenta(repos: Int, compilando: List<String>, alAjustes: () -> Unit, m
                 }
                 Text(
                     if (compilando.isNotEmpty()) "Compilando · " + compilando.take(2).joinToString(", ") + (if (compilando.size > 2) " +${compilando.size - 2}" else "") else "Repositorios $repos",
-                    fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.BottomStart), fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
                     color = if (compilando.isNotEmpty()) Color(0xFF1565C0) else Color(0xFF3B3D45), maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }

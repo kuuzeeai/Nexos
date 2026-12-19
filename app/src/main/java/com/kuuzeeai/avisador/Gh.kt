@@ -36,7 +36,7 @@ object Gh {
         else -> Pair("○", YEL)
     }
 
-    fun label(st: String, co: String): String = when (st) {
+    fun label(st: String, co: String, corto: Boolean): String = when (st) {
         "completed" -> when (co) {
             "success" -> "Completado con éxito"
             "failure" -> "Falló"
