@@ -53,3 +53,5 @@ Log del error: ahora quita también las rutas absolutas del runner (/home/runner
 Prueba 3 a propósito (19 dic): Gh.label pide 3er parámetro `corto` sin valor por defecto; falla en Ui.kt y Acciones.kt. Si la IA no lo arregla, quitar `, corto: Boolean` de Gh.kt:39.
 
 Probado (19 dic): burbuja de fallo (503/400) con Cambiar modelo + reintentar, propuesta de la IA, "intento 2" del hilo y commit de la IA que compila OK. Sin probar: error de recurso (ic_reintentar.xml), que el hilo se cierre tras éxito, aviso Terminó+Instalar, vigilante, .zip, cancelar, instalar última.
+
+Prueba 4 a propósito (19 dic): ic_reintentar.xml fillColor="@color/noexiste" (error de recurso). Si la IA no lo arregla, volver a #000000.
