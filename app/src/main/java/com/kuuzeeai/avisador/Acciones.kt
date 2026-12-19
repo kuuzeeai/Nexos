@@ -272,7 +272,7 @@ private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit)
                     )
                     val s2 = if (grande) "#${e.num} · ${e.rama} · ${e.hace}" else "#${e.num} · ${e.hace}"
                     Text(s2, style = if (grande) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(Gh.label(e.st, e.co), style = if (grande) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(Gh.label(e.st, e.co, corto = !grande), style = if (grande) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -365,7 +365,7 @@ fun Ejecucion(repo: String, id: Long, alIa: () -> Unit, alVolver: () -> Unit) {
                                 }
                             }
                             Spacer(Modifier.height(12.dp))
-                            Text(Gh.label(x.st, x.co), style = MaterialTheme.typography.titleMedium)
+                            Text(Gh.label(x.st, x.co, corto = false), style = MaterialTheme.typography.titleMedium)
                             if (x.st != "completed") {
                                 Spacer(Modifier.height(12.dp))
                                 if (x.prog >= 0) LinearWavyProgressIndicator(progress = { x.prog / 100f }, modifier = Modifier.fillMaxWidth())

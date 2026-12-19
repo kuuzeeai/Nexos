@@ -279,7 +279,7 @@ private fun CuadroRepo(r: Repo, i: Int, estado: Int, instalando: Boolean, acc: A
         else -> MaterialShapes.Sunny
     }.toShape()
     val alto = if (i == 0) 200.dp else listOf(176, 224, 192, 240)[(i - 1) % 4].dp
-    val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co)} · ${Gh.ago(r.creado)}") +
+    val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co, corto = true)} · ${Gh.ago(r.creado)}") +
         "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")
     Surface(shape = RoundedCornerShape(36.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(36.dp)).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
         Box(Modifier.fillMaxSize()) {
