@@ -38,11 +38,11 @@ object Gh {
 
     fun label(st: String, co: String, corto: Boolean): String = when (st) {
         "completed" -> when (co) {
-            "success" -> "Completado con éxito"
+            "success" -> if (corto) "Completado" else "Completado con éxito"
             "failure" -> "Falló"
             "cancelled" -> "Cancelado"
             "skipped" -> "Omitido"
-            "timed_out" -> "Tiempo agotado"
+            "timed_out" -> if (corto) "Agotado" else "Tiempo agotado"
             else -> co
         }
         "in_progress" -> "En progreso"
