@@ -136,7 +136,7 @@ fun PantallaApariencia(alVolver: () -> Unit) {
                             VistaTema(Modifier.weight(1f), nombre, i, modo == i, paleta) { Apariencia.fijarModo(ctx, i) }
                         }
                     }
-                    Text("Negro apaga los píxeles en pantallas OLED.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                    Text("Negro apaga los píxeles en pantallas OLED. Neumo: blanco con relieve suave.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
                 }
             }
             Entrada(1) {
@@ -155,9 +155,9 @@ fun PantallaApariencia(alVolver: () -> Unit) {
 /** Miniatura de cómo se ve cada tema con la paleta elegida. */
 @Composable
 private fun VistaTema(modifier: Modifier, nombre: String, modo: Int, elegido: Boolean, paleta: Int, alTocar: () -> Unit) {
-    val oscuro = modo >= 2
+    val oscuro = modo == 2 || modo == 3
     val tono = PALETAS[paleta].tono.takeIf { it >= 0f } ?: 255f
-    val e = esquemaPaleta(tono, oscuro).let { if (modo == 3) it.negroPuro() else it }
+    val e = esquemaPaleta(tono, oscuro).let { when (modo) { 3 -> it.negroPuro(); 4 -> it.neumorfo(); else -> it } }
     val c = MaterialTheme.colorScheme
     Column(modifier.clickable(onClick = alTocar), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(

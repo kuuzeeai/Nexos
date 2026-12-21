@@ -22,7 +22,7 @@ internal val PALETAS = listOf(
     Paleta("Menta", 168f)
 )
 
-internal val MODOS = listOf("Sistema", "Claro", "Oscuro", "Negro")
+internal val MODOS = listOf("Sistema", "Claro", "Oscuro", "Negro", "Neumo")
 
 /** Tema (0 sistema, 1 claro, 2 oscuro, 3 negro puro) y paleta elegidos, guardados en el teléfono. */
 internal object Apariencia {
@@ -32,7 +32,7 @@ internal object Apariencia {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("apariencia", Context.MODE_PRIVATE)
 
     private fun modoEstado(ctx: Context): MutableState<Int> = estadoModo
-        ?: mutableStateOf(prefs(ctx).getInt("tema_modo", 0).coerceIn(0, 3)).also { estadoModo = it }
+        ?: mutableStateOf(prefs(ctx).getInt("tema_modo", 0).coerceIn(0, 4)).also { estadoModo = it }
 
     private fun paletaEstado(ctx: Context): MutableState<Int> = estadoPaleta
         ?: mutableStateOf(prefs(ctx).getInt("paleta", 0).coerceIn(0, PALETAS.size - 1)).also { estadoPaleta = it }
@@ -51,6 +51,14 @@ internal fun ColorScheme.negroPuro() = copy(
     surfaceContainer = Color(0xFF101010),
     surfaceContainerHigh = Color(0xFF181818),
     surfaceContainerHighest = Color(0xFF222222)
+)
+
+/** Neumorphism: todo del mismo blanco suave para que el relieve (sombras) haga la forma. */
+internal val NEU_FONDO = Color(0xFFEDF0F6)
+internal fun ColorScheme.neumorfo() = copy(
+    background = NEU_FONDO, surface = NEU_FONDO, surfaceBright = NEU_FONDO, surfaceDim = NEU_FONDO,
+    surfaceContainerLowest = NEU_FONDO, surfaceContainerLow = NEU_FONDO, surfaceContainer = NEU_FONDO,
+    surfaceContainerHigh = NEU_FONDO, surfaceContainerHighest = NEU_FONDO
 )
 
 private fun hsl(h: Float, s: Float, l: Float): Color = Color.hsl(((h % 360f) + 360f) % 360f, s.coerceIn(0f, 1f), l.coerceIn(0f, 1f))

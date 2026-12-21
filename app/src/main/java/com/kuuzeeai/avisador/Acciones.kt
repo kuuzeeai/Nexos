@@ -242,7 +242,7 @@ private fun FilaArchivo(repo: String, a: Art, run: Long = 0L) {
     val scope = rememberCoroutineScope()
     var estado by remember { mutableStateOf<String?>(null) }
     var bajando by remember { mutableStateOf(false) }
-    Surface(shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().neu(RoundedCornerShape(28.dp))) {
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).background(c.tertiaryContainer, MaterialShapes.Cookie6Sided.toShape()), Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_descargar), null, tint = c.onTertiaryContainer)
@@ -290,7 +290,7 @@ private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit,
         androidx.compose.material3.DropdownMenuItem(text = { Text("Descargar código") }, onClick = { menu = false; alCodigo() })
         androidx.compose.material3.DropdownMenuItem(text = { Text("Eliminar") }, onClick = { menu = false; alBorrar() })
     }
-    Surface(shape = forma, color = fondo, modifier = tam.clip(forma).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
+    Surface(shape = forma, color = fondo, modifier = tam.neu(forma).clip(forma).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
         Box(Modifier.fillMaxSize()) {
             val g = if (grande) 150.dp else 84.dp
             Box(Modifier.align(Alignment.BottomEnd).offset(x = g / 3, y = g / 3).size(g).background(tinta.copy(alpha = 0.08f), blob))
@@ -413,7 +413,7 @@ fun Ejecucion(repo: String, id: Long, alIa: () -> Unit, alVolver: () -> Unit) {
             if (error != null) item { Aviso(error ?: "", {}) }
             if (x != null) {
                 item {
-                    Surface(shape = RoundedCornerShape(32.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+                    Surface(shape = RoundedCornerShape(32.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().neu(RoundedCornerShape(32.dp))) {
                         Column(Modifier.padding(24.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Insignia(x.st, x.co, 56.dp)
@@ -452,7 +452,7 @@ fun Ejecucion(repo: String, id: Long, alIa: () -> Unit, alVolver: () -> Unit) {
                 }
                 itemsIndexed(x.trabajos) { i, t ->
                     Entrada(i, "j${id}${t.n}") {
-                        Surface(shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().animateContentSize()) {
+                        Surface(shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().neu(RoundedCornerShape(28.dp)).animateContentSize()) {
                             Column(Modifier.padding(20.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Insignia(t.st, t.co, 40.dp)

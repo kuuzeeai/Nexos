@@ -129,11 +129,11 @@ fun AvTheme(content: @Composable () -> Unit) {
     val ctx = LocalContext.current
     val modo = Apariencia.modo(ctx)
     val pal = Apariencia.paleta(ctx)
-    val dark = when (modo) { 1 -> false; 2, 3 -> true; else -> isSystemInDarkTheme() }
+    val dark = when (modo) { 1, 4 -> false; 2, 3 -> true; else -> isSystemInDarkTheme() }
     val base = if (pal > 0) esquemaPaleta(PALETAS[pal].tono, dark)
     else if (Build.VERSION.SDK_INT >= 31) { if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx) }
     else if (dark) darkColorScheme() else lightColorScheme()
-    val colors = if (modo == 3) base.negroPuro() else base
+    val colors = when (modo) { 3 -> base.negroPuro(); 4 -> base.neumorfo(); else -> base }
     val negro = com.kuuzeeai.avisador.nexos.Sesion.let { (it.conectado && it.tab == 3) || it.visor }
     val view = LocalView.current
     SideEffect {
@@ -144,7 +144,9 @@ fun AvTheme(content: @Composable () -> Unit) {
             ic.isAppearanceLightNavigationBars = !dark && !negro
         }
     }
-    MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), content = content)
+    androidx.compose.runtime.CompositionLocalProvider(LocalNeu provides (modo == 4)) {
+        MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), content = content)
+    }
 }
 
 /** Claves que ya se animaron: al volver a verlas (scroll, volver atrás) salen sin animar. */
@@ -201,8 +203,8 @@ fun Fila(st: String, co: String, t1: String, t2: String, modifier: Modifier = Mo
         }
     }
     val forma = RoundedCornerShape(28.dp)
-    if (alTocar != null) Surface(onClick = alTocar, shape = forma, color = c.surfaceContainerHigh, modifier = modifier.fillMaxWidth()) { cont() }
-    else Surface(shape = forma, color = c.surfaceContainerHigh, modifier = modifier.fillMaxWidth()) { cont() }
+    if (alTocar != null) Surface(onClick = alTocar, shape = forma, color = c.surfaceContainerHigh, modifier = modifier.fillMaxWidth().neu(forma)) { cont() }
+    else Surface(shape = forma, color = c.surfaceContainerHigh, modifier = modifier.fillMaxWidth().neu(forma)) { cont() }
 }
 
 @Composable
@@ -299,7 +301,7 @@ private fun CuadroRepo(r: Repo, i: Int, ancho: Boolean, estado: Int, instalando:
     val alto = if (ancho) 204.dp else 180.dp
     val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co, corto = true)} · ${Gh.ago(r.creado)}") +
         "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")
-    Surface(shape = RoundedCornerShape(40.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(40.dp)).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
+    Surface(shape = RoundedCornerShape(40.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto).neu(RoundedCornerShape(40.dp)).clip(RoundedCornerShape(40.dp)).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
         Box(Modifier.fillMaxSize()) {
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(28.dp), containerColor = c.surfaceContainerHighest, offset = DpOffset(20.dp, 0.dp)) {
                 if (r.co == "success" && r.id != 0L) DropdownMenuItem(

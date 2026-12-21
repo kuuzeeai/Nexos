@@ -2,6 +2,8 @@
 
 package com.kuuzeeai.avisador.nexos
 
+import com.kuuzeeai.avisador.neu
+
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.text.format.Formatter
@@ -211,7 +213,7 @@ internal fun Insignia(icono: ImageVector, forma: Shape, fondo: Color, frente: Co
 
 @Composable
 private fun Pildora(valor: Int, etiqueta: String, fondo: Color, frente: Color, modifier: Modifier) {
-    Surface(modifier, shape = RoundedCornerShape(26.dp), color = fondo, contentColor = frente) {
+    Surface(modifier.neu(RoundedCornerShape(26.dp)), shape = RoundedCornerShape(26.dp), color = fondo, contentColor = frente) {
         Column(Modifier.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${cuenta(valor)}", style = MaterialTheme.typography.headlineSmallEmphasized)
             Text(etiqueta, style = MaterialTheme.typography.labelMedium)

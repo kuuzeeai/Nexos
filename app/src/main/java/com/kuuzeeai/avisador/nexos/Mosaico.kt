@@ -2,6 +2,8 @@
 
 package com.kuuzeeai.avisador.nexos
 
+import com.kuuzeeai.avisador.neu
+
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -173,7 +175,7 @@ private fun Cara(b: Burbuja, a: Ajuste) {
         Text(b.titulo, style = if (chica) MaterialTheme.typography.titleMediumEmphasized else MaterialTheme.typography.titleLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
         b.lineas.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
-    Surface(shape = RoundedCornerShape(40.dp), color = fondo, contentColor = tinta) {
+    Surface(Modifier.neu(RoundedCornerShape(40.dp)), shape = RoundedCornerShape(40.dp), color = fondo, contentColor = tinta) {
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.align(Alignment.BottomEnd).offset(56.dp, 56.dp).size(170.dp).graphicsLayer { rotationZ = r }.background(lerp(fondo, tinta, 0.10f), forma))
             Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(if (chica) 4.dp else 12.dp, Alignment.CenterVertically)) {
