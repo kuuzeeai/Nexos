@@ -2,6 +2,8 @@
 
 package com.kuuzeeai.avisador.nexos
 
+import com.kuuzeeai.avisador.NBoton as Button
+
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState

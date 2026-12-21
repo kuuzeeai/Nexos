@@ -2,6 +2,9 @@
 
 package com.kuuzeeai.avisador
 
+import com.kuuzeeai.avisador.NBoton as Button
+import com.kuuzeeai.avisador.NIcono as FilledTonalIconButton
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,7 +18,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.zIndex
@@ -62,7 +64,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon

@@ -2,6 +2,9 @@
 
 package com.kuuzeeai.avisador
 
+import com.kuuzeeai.avisador.NBoton as Button
+import com.kuuzeeai.avisador.NBotonT as FilledTonalButton
+
 import android.Manifest
 import android.content.ComponentName
 import android.content.Context
@@ -34,9 +37,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme

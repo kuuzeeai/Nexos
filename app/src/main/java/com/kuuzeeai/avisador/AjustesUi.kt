@@ -131,9 +131,9 @@ fun PantallaApariencia(alVolver: () -> Unit) {
         ) {
             Entrada(0) {
                 Seccion("Tema") {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         MODOS.forEachIndexed { i, nombre ->
-                            VistaTema(Modifier.weight(1f), nombre, i, modo == i, paleta) { Apariencia.fijarModo(ctx, i) }
+                            VistaTema(Modifier.width(96.dp), nombre, i, modo == i, paleta) { Apariencia.fijarModo(ctx, i) }
                         }
                     }
                     Text("Negro apaga los píxeles en pantallas OLED. Neumo: blanco con relieve suave.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)

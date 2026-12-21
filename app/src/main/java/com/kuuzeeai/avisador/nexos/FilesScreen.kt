@@ -1,5 +1,11 @@
 package com.kuuzeeai.avisador.nexos
 
+import com.kuuzeeai.avisador.NBoton as Button
+import com.kuuzeeai.avisador.NBotonT as FilledTonalButton
+import com.kuuzeeai.avisador.NIcono as FilledTonalIconButton
+import com.kuuzeeai.avisador.NFabP as SmallFloatingActionButton
+import com.kuuzeeai.avisador.NFabX as ExtendedFloatingActionButton
+
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns

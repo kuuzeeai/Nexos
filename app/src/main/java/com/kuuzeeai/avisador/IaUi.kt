@@ -1,5 +1,8 @@
 package com.kuuzeeai.avisador
 
+import com.kuuzeeai.avisador.NBoton as Button
+import com.kuuzeeai.avisador.NBotonT as FilledTonalButton
+
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast

@@ -2,6 +2,9 @@
 
 package com.kuuzeeai.avisador
 
+import com.kuuzeeai.avisador.NBoton as Button
+import com.kuuzeeai.avisador.NBotonT as FilledTonalButton
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +32,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -70,7 +72,6 @@ import android.widget.Toast
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Button
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 

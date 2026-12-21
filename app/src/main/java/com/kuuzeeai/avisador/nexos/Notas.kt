@@ -2,6 +2,10 @@
 
 package com.kuuzeeai.avisador.nexos
 
+import com.kuuzeeai.avisador.NIcono as FilledTonalIconButton
+import com.kuuzeeai.avisador.NIconoF as FilledIconButton
+import com.kuuzeeai.avisador.NFab as FloatingActionButton
+
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler

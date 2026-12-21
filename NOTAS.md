@@ -106,4 +106,4 @@ Ajuste 21 dic: burbujas anchas de repos 204dp, cuadros otra vez 180dp. Sin proba
 Inicio: burbujas en nexos/Mosaico.kt (mantener pulsado y arrastrar reordena; soltar sin mover = tamaño y color; guardado en prefs 'mosaico'); Notas bajo Almacenamiento; botón de nota chico abajo a la derecha. Sin probar.
 
 ## Hecho (21 dic, tarde)
-Tema Neumorphism blanco: 5.º modo "Neumo" en Ajustes > Apariencia (Neumorfismo.kt: Modifier.neu + LocalNeu; fondo NEU_FONDO en Apariencia.kt). Aplicado a Tarjeta, CuadroRepo, CuadroEjecucion, Burbuja (Mosaico), Pildora (Inicio) y tarjetas de Acciones. Faltan botones sueltos. Sin probar.
+Tema Neumorphism blanco: 5.º modo "Neumo" en Ajustes > Apariencia (Neumorfismo.kt: Modifier.neu + LocalNeu; fondo NEU_FONDO en Apariencia.kt). Aplicado a Tarjeta, CuadroRepo, CuadroEjecucion, Burbuja (Mosaico), Pildora (Inicio) y tarjetas de Acciones. Botones y FAB con envoltorios N* (Neumorfismo.kt, import con alias): blancos con relieve en Neumo. Contenedores primary/secondary/tertiary/error = blanco en Neumo. Fila de temas deslizante. Sin probar.

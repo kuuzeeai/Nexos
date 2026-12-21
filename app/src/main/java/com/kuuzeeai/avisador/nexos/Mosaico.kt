@@ -3,6 +3,8 @@
 package com.kuuzeeai.avisador.nexos
 
 import com.kuuzeeai.avisador.neu
+import com.kuuzeeai.avisador.LocalNeu
+import com.kuuzeeai.avisador.NEU_FONDO
 
 import android.content.Context
 import androidx.compose.foundation.background
@@ -53,6 +55,7 @@ private fun guardar(c: Context, l: List<Ajuste>) =
 private fun colores(i: Int): Pair<Color, Color> {
     val c = MaterialTheme.colorScheme
     val oscuro = Color(0xFF1C1B1F)
+    if (LocalNeu.current) return NEU_FONDO to c.onSurface
     return when (i) {
         0 -> c.primaryContainer to c.onPrimaryContainer
         1 -> c.secondaryContainer to c.onSecondaryContainer

@@ -58,7 +58,8 @@ internal val NEU_FONDO = Color(0xFFEDF0F6)
 internal fun ColorScheme.neumorfo() = copy(
     background = NEU_FONDO, surface = NEU_FONDO, surfaceBright = NEU_FONDO, surfaceDim = NEU_FONDO,
     surfaceContainerLowest = NEU_FONDO, surfaceContainerLow = NEU_FONDO, surfaceContainer = NEU_FONDO,
-    surfaceContainerHigh = NEU_FONDO, surfaceContainerHighest = NEU_FONDO
+    surfaceContainerHigh = NEU_FONDO, surfaceContainerHighest = NEU_FONDO,
+    primaryContainer = NEU_FONDO, secondaryContainer = NEU_FONDO, tertiaryContainer = NEU_FONDO, errorContainer = NEU_FONDO
 )
 
 private fun hsl(h: Float, s: Float, l: Float): Color = Color.hsl(((h % 360f) + 360f) % 360f, s.coerceIn(0f, 1f), l.coerceIn(0f, 1f))

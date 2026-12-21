@@ -388,7 +388,8 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
         ) {
             Surface(
                 onClick = { Instalar.limpiar(ctx); archivos = 0 },
-                shape = RoundedCornerShape(24.dp), color = c.tertiaryContainer, shadowElevation = 8.dp
+                modifier = Modifier.neu(RoundedCornerShape(24.dp)),
+                shape = RoundedCornerShape(24.dp), color = c.tertiaryContainer, shadowElevation = if (LocalNeu.current) 0.dp else 8.dp
             ) {
                 Row(Modifier.padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(painterResource(R.drawable.ic_limpiar), null, Modifier.size(26.dp), tint = c.onTertiaryContainer)

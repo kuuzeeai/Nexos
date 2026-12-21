@@ -1,5 +1,8 @@
 package com.kuuzeeai.avisador.nexos
 
+import com.kuuzeeai.avisador.NBotonT as FilledTonalButton
+import com.kuuzeeai.avisador.NIcono as FilledTonalIconButton
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
