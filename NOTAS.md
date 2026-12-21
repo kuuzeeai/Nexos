@@ -97,3 +97,6 @@ Batería del Samsung quitada de Inicio (no se quiere depender de Termux:API). Pe
 
 ## Hecho (21 dic, 6)
 Repos se guardan (UltimosRepos) y Actions abre sin cargar; repos más altos con patrón grande, 1 fila de 2, grande, 2 filas de 2; tarjetas de Inicio se arrastran como la de perfil (movible en Inicio.kt). Sin probar.
+
+## Hecho (21 dic, 7)
+Repo renombrado kuuzeeai/Actions -> kuuzeeai/Nexus (carpeta local sigue en ~/claude-work/Actions). Burbuja Notas en Inicio (pestaña 4, nexos/Notas.kt): lista con buscar, editor, compartir, eliminar; se guardan solo en el teléfono. Falta: carpetas, fondo, ocultar, recordatorio, deshacer. Sin probar.

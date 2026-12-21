@@ -357,7 +357,7 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                 },
                 label = "pestana"
             ) { t ->
-                if (t >= 2 && !Sesion.conectado) {
+                if (t in 2..3 && !Sesion.conectado) {
                     Box(Modifier.fillMaxSize()) {
                         ConnectScreen(Sesion.auto) { ruta = "storage/shared"; Sesion.auto = false; Sesion.conectado = true }
                     }
@@ -367,6 +367,7 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                     }
                     2 -> Box(Modifier.fillMaxSize()) { FilesScreen(ruta) { ruta = it } }
                     1 -> Raiz(nav, reanudado, ir)
+                    4 -> com.kuuzeeai.avisador.nexos.PantallaNotas()
                     else -> Inicio(
                         ir = {
                             if (it == 1) { volverInicio = null; ir(if (Gh.token(ctx).isEmpty()) PToken else PRepos) }

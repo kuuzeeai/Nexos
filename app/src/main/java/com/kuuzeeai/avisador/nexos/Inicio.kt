@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowOutward
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.PlayCircle
@@ -331,6 +332,18 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit, alCorrida: (String, Long) -
                 val viva = Sesion.conectado
                 Text(if (viva) "Conectada" else "Sin conexión", style = MaterialTheme.typography.bodyLarge)
                 if (viva) Text(if (Terminales.lista.size == 1) "1 sesión" else "${Terminales.lista.size} sesiones", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+
+        // ---- Notas ----
+        val nNotas = remember { Notas.leer(ctx).size }
+        Panel(c.tertiaryContainer, c.onTertiaryContainer, cookie12, Modifier.fillMaxWidth().aparece(3), onClick = { ir(4) }) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Insignia(Icons.Filled.EditNote, cookie9, c.onTertiaryContainer.copy(alpha = 0.14f), c.onTertiaryContainer, 48)
+                Column {
+                    Text("Notas", style = MaterialTheme.typography.titleLargeEmphasized)
+                    Text(if (nNotas == 1) "1 nota" else "$nNotas notas", style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
 
