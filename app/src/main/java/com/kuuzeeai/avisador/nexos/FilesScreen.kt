@@ -193,6 +193,9 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
     var borrar by remember { mutableStateOf(false) }
     var renombrar by remember { mutableStateOf(false) }
     var nueva by remember { mutableStateOf(false) }
+    var visor by remember { mutableStateOf<java.io.File?>(null) }
+    var visorRemoto by remember { mutableStateOf("") }
+    DisposableEffect(Unit) { onDispose { java.io.File(context.cacheDir, "ver").deleteRecursively() } }
     fun ruta(n: String) = "${path.trimEnd('/')}/$n"
     fun correr(texto: String, cmd: (String) -> String) {
         val lista = sel.toList()
@@ -242,7 +245,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
         }
     }
 
-    /** Abre un archivo del otro teléfono sin guardarlo: lo baja a caché temporal y lo muestra con la app que lo lea. */
+    /** Muestra un archivo del otro teléfono dentro de la app, sin guardarlo: baja a caché temporal y se borra al cerrar. */
     fun ver(name: String) {
         val remoto = ruta(name)
         scope.launch {
@@ -258,17 +261,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                     f
                 }
             }
-            message = r.fold({ f ->
-                val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "*/*"
-                val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fp", f)
-                try {
-                    context.startActivity(
-                        android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, mime)
-                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    )
-                    ""
-                } catch (e: Exception) { "No hay app para abrir este archivo" }
-            }, { it.message ?: "Error al abrir" })
+            message = r.fold({ f -> visorRemoto = remoto; visor = f; "" }, { it.message ?: "Error al abrir" })
             busy = false
         }
     }
@@ -299,7 +292,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 190.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             item {
@@ -386,6 +379,10 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                 text = { Text("Enviar") },
             )
         }
+    }
+
+    visor?.let { f ->
+        Visor(f, { pending = visorRemoto; saver.launch(f.name) }, { visor = null; java.io.File(context.cacheDir, "ver").deleteRecursively() })
     }
 
     if (destino.isNotEmpty()) {
