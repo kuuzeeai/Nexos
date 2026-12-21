@@ -3,7 +3,15 @@
 package com.kuuzeeai.avisador.nexos
 
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -67,4 +75,19 @@ object Sesion {
     var tab by mutableIntStateOf(0)
     /** Lo pone la pantalla principal: corta la sesión y vuelve a pedir datos. */
     var cerrar: () -> Unit = {}
+}
+
+/** Cada bloque sube y se agranda con un pequeño retraso entre uno y otro. */
+internal fun Modifier.aparece(indice: Int): Modifier = composed {
+    val p = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay(indice * 70L)
+        p.animateTo(1f, spring(0.75f, Spring.StiffnessLow))
+    }
+    graphicsLayer {
+        alpha = p.value.coerceIn(0f, 1f)
+        translationY = (1f - p.value) * 60f
+        val e = 0.92f + 0.08f * p.value
+        scaleX = e; scaleY = e
+    }
 }
