@@ -139,6 +139,11 @@ private class Reproductor {
  */
 @Composable
 fun Visor(f: File, remoto: String, alGuardar: () -> Unit, alCerrar: () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(com.kuuzeeai.avisador.LocalNeu provides false) { VisorBase(f, remoto, alGuardar, alCerrar) }
+}
+
+@Composable
+private fun VisorBase(f: File, remoto: String, alGuardar: () -> Unit, alCerrar: () -> Unit) {
     val ctx = LocalContext.current
     // Crece desde donde tocaste al abrirse y se encoge al cerrarse.
     val p = remember { Animatable(0f) }
