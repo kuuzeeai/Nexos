@@ -242,6 +242,37 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
         }
     }
 
+    /** Abre un archivo del otro teléfono sin guardarlo: lo baja a caché temporal y lo muestra con la app que lo lea. */
+    fun ver(name: String) {
+        val remoto = ruta(name)
+        scope.launch {
+            busy = true; message = "Abriendo…"
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = java.io.File(context.cacheDir, "ver").apply { deleteRecursively(); mkdirs() }
+                    val f = java.io.File(dir, name.replace('/', '_'))
+                    val fd = android.os.ParcelFileDescriptor.open(
+                        f, android.os.ParcelFileDescriptor.MODE_WRITE_ONLY or android.os.ParcelFileDescriptor.MODE_CREATE or android.os.ParcelFileDescriptor.MODE_TRUNCATE,
+                    ).detachFd()
+                    Native.download(remoto, fd)
+                    f
+                }
+            }
+            message = r.fold({ f ->
+                val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "*/*"
+                val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fp", f)
+                try {
+                    context.startActivity(
+                        android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, mime)
+                            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    )
+                    ""
+                } catch (e: Exception) { "No hay app para abrir este archivo" }
+            }, { it.message ?: "Error al abrir" })
+            busy = false
+        }
+    }
+
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -326,7 +357,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                         onClick = {
                             message = ""
                             if (sel.isNotEmpty()) sel = if (marcado) sel - item.name else sel + item.name
-                            else if (item.dir) go(item.name) else { pending = ruta(item.name); saver.launch(item.name) }
+                            else if (item.dir) go(item.name) else ver(item.name)
                         },
                     ),
                     shape = RoundedCornerShape(top, top, end, end),

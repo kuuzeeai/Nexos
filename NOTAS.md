@@ -24,6 +24,8 @@ Watcher: Thread.sleep no avanza con la pantalla apagada (los avisos salían al t
 ## Hecho (21 dic)
 Sin barra flotante: Inicio es el menú. Burbujas compactas Actions, Terminal (en fila) y Almacenamiento (ancho); se quitaron el panel de teléfono y Recientes. Atrás del sistema vuelve a Inicio. Sin probar.
 
+Inicio: tarjeta "Compilando ahora" (repo, paso, n/total, tiempo, barra) bajo Almacenamiento, solo si hay una en curso (Ahora en Inicio.kt, se refresca cada 8 s). Archivos: tocar un archivo lo baja a cache/ver y lo abre con otra app sin guardarlo (Descargar sigue en la selección). Sin probar.
+
 ## Falta
 Compilar y probar (push hecho, sin ver resultado). Pulir pantallas de ejecuciones y de pasos con el mismo diseño; Ajustes (token, intervalo, avisos) como los de Jikai; mover Watcher a Rust si hace falta.
 

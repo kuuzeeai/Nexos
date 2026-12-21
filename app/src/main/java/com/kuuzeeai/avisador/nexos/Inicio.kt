@@ -58,10 +58,13 @@ private data class Tel(
 
 private data class Compi(val repo: String, val estado: String, val ok: Int, val cuando: String) // ok: 1 bien, 0 en curso, -1 falló
 
+private data class Ahora(val repo: String, val pct: Int, val hecho: Int, val total: Int, val paso: String, val inicio: Long)
+
 private data class GhInfo(
     val usuario: String, val nombre: String, val bio: String, val avatar: String,
     val repos: Int, val seguidores: Int, val siguiendo: Int,
     val recientes: List<Compi>, val enCurso: Int, val fallos: Int, val compilando: List<String>,
+    val ahora: Ahora? = null,
 )
 
 private object InicioCache { var gh: GhInfo? = null; var avatar: ImageBitmap? = null; var tel: Tel? = null }
@@ -99,12 +102,27 @@ private fun leerGh(c: Context): GhInfo {
     val recientes = con.sortedByDescending { it.creado }.take(4).map {
         Compi(it.n.substringAfter('/'), Gh.label(it.st, it.co, false) + " · " + Gh.ago(it.creado), if (it.st != "completed") 0 else if (it.co == "success") 1 else -1, it.creado)
     }
+    val ahora = con.firstOrNull { it.st != "completed" && it.id > 0 }?.let { r ->
+        runCatching {
+            val j = JSONObject(Gh.get(c, "/repos/${r.n}/actions/runs/${r.id}/jobs"))
+            var t = 0; var d = 0; var paso = ""
+            val js = j.getJSONArray("jobs")
+            for (i in 0 until js.length()) {
+                val ss = js.getJSONObject(i).optJSONArray("steps") ?: continue
+                for (k in 0 until ss.length()) {
+                    val p = ss.getJSONObject(k); t++
+                    if (p.optString("status") == "completed") d++ else if (paso.isEmpty() && p.optString("status") == "in_progress") paso = p.optString("name")
+                }
+            }
+            Ahora(r.n.substringAfter('/'), Gh.progress(j), d, t, paso, Gh.time(r.creado))
+        }.getOrNull()
+    }
     return GhInfo(
         u.optString("login"), u.optString("name").takeIf { it != "null" } ?: "", u.optString("bio").takeIf { it != "null" } ?: "",
         u.optString("avatar_url"), lista.size.takeIf { it > 0 } ?: (u.optInt("public_repos") + u.optInt("owned_private_repos")),
         u.optInt("followers"), u.optInt("following"), recientes,
         con.count { it.st != "completed" }, con.count { it.st == "completed" && it.co !in listOf("success", "skipped", "cancelled", "neutral") },
-        con.filter { it.st != "completed" }.map { it.n.substringAfter('/') },
+        con.filter { it.st != "completed" }.map { it.n.substringAfter('/') }, ahora,
     )
 }
 
@@ -214,7 +232,7 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
             if (g != null) {
                 gh = g; InicioCache.gh = g
             }
-            delay(30000)
+            delay(if (g?.ahora != null) 8000 else 30000)
         }
     }
     val prefs = remember { ctx.getSharedPreferences("nexos", Context.MODE_PRIVATE) }
@@ -287,6 +305,30 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
                     color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
                 )
             }
+        }
+
+        // ---- Compilación en curso (solo si hay una) ----
+        val ah = gh?.ahora
+        if (ah != null) Panel(c.primaryContainer, c.onPrimaryContainer, cookie12, Modifier.fillMaxWidth().aparece(4), onClick = { ir(1) }) {
+            val ms by androidx.compose.runtime.produceState(System.currentTimeMillis()) { while (true) { delay(1000); value = System.currentTimeMillis() } }
+            val seg = maxOf((ms - ah.inicio) / 1000, 0L)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Insignia(Icons.Filled.PlayCircle, cookie9, c.onPrimaryContainer.copy(alpha = 0.14f), c.onPrimaryContainer, 48)
+                Column(Modifier.weight(1f)) {
+                    Text("Compilando ahora", style = MaterialTheme.typography.labelLarge)
+                    Text(ah.repo, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (ah.paso.isEmpty()) "En cola" else ah.paso, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(if (ah.total > 0) "${ah.hecho}/${ah.total}" else "—", style = MaterialTheme.typography.titleMedium)
+                    Text(if (seg < 60) "${seg}s" else "${seg / 60}m ${seg % 60}s", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            val pa = animado(ah.pct.coerceIn(0, 100) / 100f)
+            LinearWavyProgressIndicator(
+                progress = { pa }, modifier = Modifier.fillMaxWidth(),
+                color = c.primary, trackColor = c.onPrimaryContainer.copy(alpha = 0.12f),
+            )
         }
     }
 }
