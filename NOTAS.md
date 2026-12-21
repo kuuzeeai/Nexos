@@ -21,6 +21,9 @@ Presentación de primera vez (Presentacion.kt, estilo Gallery): pide avisos, bat
 
 Watcher: Thread.sleep no avanza con la pantalla apagada (los avisos salían al tocar el teléfono). Ahora alarma (setAndAllowWhileIdle, 20 s) + wakelock mientras hay compilación en curso. Avisos públicos en pantalla de bloqueo. Sin probar.
 
+## Hecho (21 dic)
+Sin barra flotante: Inicio es el menú. Burbujas compactas Actions, Terminal (en fila) y Almacenamiento (ancho); se quitaron el panel de teléfono y Recientes. Atrás del sistema vuelve a Inicio. Sin probar.
+
 ## Falta
 Compilar y probar (push hecho, sin ver resultado). Pulir pantallas de ejecuciones y de pasos con el mismo diseño; Ajustes (token, intervalo, avisos) como los de Jikai; mover Watcher a Rust si hace falta.
 

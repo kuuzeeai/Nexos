@@ -274,7 +274,7 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
             visible = archivos > 0,
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 100.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp)
         ) {
             Surface(
                 onClick = { Instalar.limpiar(ctx); archivos = 0 },
@@ -353,27 +353,18 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                 label = "pestana"
             ) { t ->
                 if (t >= 2 && !Sesion.conectado) {
-                    Box(Modifier.fillMaxSize().padding(bottom = 90.dp)) {
+                    Box(Modifier.fillMaxSize()) {
                         ConnectScreen(Sesion.auto) { ruta = "storage/shared"; Sesion.auto = false; Sesion.conectado = true }
                     }
                 } else when (t) {
                     3 -> Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding()) {
                         TerminalScreen(Modifier.weight(1f))
-                        if (!teclado) Spacer(Modifier.height(80.dp))
                     }
                     2 -> Box(Modifier.fillMaxSize().systemBarsPadding()) { FilesScreen(ruta) { ruta = it } }
                     1 -> Raiz(nav, reanudado, ir)
                     else -> Inicio({ Sesion.tab = it }) { Sesion.tab = 1; ir(PAjustes) }
                 }
             }
-        }
-        AnimatedVisibility(
-            visible = !teclado && (tab != 1 || nav is PRepos),
-            modifier = Modifier.align(Alignment.BottomCenter),
-            enter = fadeIn() + slideInVertically { it },
-            exit = fadeOut() + slideOutVertically { it }
-        ) {
-            FloatingBar(backdrop, tab, { Sesion.tab = it }, Modifier.navigationBarsPadding().padding(bottom = 12.dp))
         }
     }
 }

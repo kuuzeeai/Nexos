@@ -347,7 +347,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                 }
             }
         }
-        Column(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 100.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SmallFloatingActionButton({ if (!busy) nueva = true }) { Icon(Icons.Filled.CreateNewFolder, "Nueva carpeta") }
             ExtendedFloatingActionButton(
                 onClick = { if (!busy) picker.launch(arrayOf("*/*")) },

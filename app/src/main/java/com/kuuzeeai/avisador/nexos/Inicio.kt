@@ -158,7 +158,7 @@ private fun Panel(
                 Modifier.align(esquina).offset(x = 56.dp, y = if (esquina == Alignment.BottomEnd) 56.dp else (-56).dp).size(190.dp)
                     .graphicsLayer { rotationZ = r }.background(mancha, forma)
             )
-            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = contenido)
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = contenido)
         }
     }
     val m = modifier.pulsa(src)
@@ -225,67 +225,35 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 124.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // ---- Tarjeta de cuenta (la misma de Actions) ----
         TarjetaCuenta(gh?.repos ?: 0, gh?.compilando.orEmpty(), alAjustes)
 
-        // ---- Teléfono conectado (el de la terminal) ----
-        Panel(c.secondaryContainer, c.onSecondaryContainer, cookie9, Modifier.fillMaxWidth().aparece(1), onClick = if (Sesion.conectado) null else ({ ir(3) })) {
-            val t = tel
-            if (!Sesion.conectado) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Insignia(Icons.Filled.PhoneAndroid, clover, c.onSecondaryContainer.copy(alpha = 0.14f), c.onSecondaryContainer, 64)
-                    Column {
-                        Text("Teléfono conectado", style = MaterialTheme.typography.titleLargeEmphasized)
-                        Text("Conecta la terminal para ver su batería, almacenamiento y RAM.", style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            } else if (t == null) {
-                Text("Teléfono conectado", style = MaterialTheme.typography.labelLarge)
-                LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Box(Modifier.size(118.dp), Alignment.Center) {
-                        val pb = animado(t.bateria.coerceAtLeast(0) / 100f)
-                        CircularWavyProgressIndicator(
-                            progress = { pb }, modifier = Modifier.fillMaxSize(),
-                            color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
-                        )
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(if (t.bateria < 0) "—" else "${cuenta(t.bateria)}%", style = MaterialTheme.typography.headlineMediumEmphasized)
-                            if (t.cargando) Icon(Icons.Filled.Bolt, "Cargando", Modifier.size(20.dp), tint = c.secondary)
-                        }
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Teléfono conectado", style = MaterialTheme.typography.labelLarge)
-                        Text(t.modelo, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(t.android + " · encendido " + tiempo(t.encendido), style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text("Almacenamiento · ${Formatter.formatShortFileSize(ctx, t.usado)} de ${Formatter.formatShortFileSize(ctx, t.total)}", style = MaterialTheme.typography.labelLarge)
-                val pu = animado(t.usado.toFloat() / t.total.coerceAtLeast(1))
-                LinearWavyProgressIndicator(
-                    progress = { pu }, modifier = Modifier.fillMaxWidth(),
-                    color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text("RAM · ${Formatter.formatShortFileSize(ctx, t.ramUsada)} de ${Formatter.formatShortFileSize(ctx, t.ramTotal)}", style = MaterialTheme.typography.labelLarge)
-                val pr = animado(t.ramUsada.toFloat() / t.ramTotal.coerceAtLeast(1))
-                LinearWavyProgressIndicator(
-                    progress = { pr }, modifier = Modifier.fillMaxWidth(),
-                    color = c.tertiary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
-                )
-            }
-        }
-
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // ---- Actions (compilaciones) ----
+            Panel(c.inverseSurface, c.inverseOnSurface, cookie12, Modifier.weight(1f).fillMaxHeight().aparece(1), Alignment.TopEnd, { ir(1) }) {
+                val g = gh
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Insignia(Icons.Filled.PlayCircle, cookie9, c.inverseOnSurface.copy(alpha = 0.14f), c.inverseOnSurface, 48)
+                    Icon(Icons.Filled.ArrowOutward, null, Modifier.size(22.dp))
+                }
+                Text("Actions", style = MaterialTheme.typography.titleLargeEmphasized)
+                if (g == null) Text("…", style = MaterialTheme.typography.bodyLarge) else {
+                    Text(if (g.enCurso == 0) "Nada compilando" else "${cuenta(g.enCurso)} compilando", style = MaterialTheme.typography.bodyLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(10.dp).background(if (g.fallos > 0) Color(0xFFFF6B6B) else Color(0xFF4CD27F), CircleShape))
+                        Text(if (g.fallos == 0) "Sin fallos" else if (g.fallos == 1) "1 con error" else "${g.fallos} con error", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
             // ---- Terminal ----
             Panel(c.tertiaryContainer, c.onTertiaryContainer, clover, Modifier.weight(1f).fillMaxHeight().aparece(2), onClick = { ir(3) }) {
-                Insignia(Icons.Filled.Terminal, cookie6, c.onTertiaryContainer.copy(alpha = 0.14f), c.onTertiaryContainer)
-                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Insignia(Icons.Filled.Terminal, cookie6, c.onTertiaryContainer.copy(alpha = 0.14f), c.onTertiaryContainer, 48)
+                    Icon(Icons.Filled.ArrowOutward, null, Modifier.size(22.dp))
+                }
                 Text("Terminal", style = MaterialTheme.typography.titleLargeEmphasized)
                 val viva = Sesion.conectado
                 val p = rememberInfiniteTransition(label = "punto")
@@ -294,58 +262,30 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
                     Box(Modifier.size(10.dp).graphicsLayer { alpha = if (viva) pa else 1f }.background(if (viva) Color(0xFF2E9E57) else c.error, CircleShape))
                     Text(if (viva) "Conectada" else "Sin conexión", style = MaterialTheme.typography.bodyLarge)
                 }
-                val host = prefs.getString("host", "") ?: ""
-                val user = prefs.getString("user", "") ?: ""
-                if (host.isNotEmpty()) Text("$user@$host", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
-                Spacer(Modifier.weight(1f))
-                val cur by p.animateFloat(0f, 1f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "cur")
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("$ ", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium)
-                    Box(Modifier.size(9.dp, 18.dp).graphicsLayer { alpha = if (cur > 0.5f) 1f else 0f }.background(c.onTertiaryContainer))
-                    Spacer(Modifier.weight(1f))
-                    if (viva) Text(if (Terminales.lista.size == 1) "1 sesión" else "${Terminales.lista.size} sesiones", style = MaterialTheme.typography.labelMedium)
-                }
-            }
-            // ---- Compilaciones en curso ----
-            Panel(c.inverseSurface, c.inverseOnSurface, cookie12, Modifier.weight(1f).fillMaxHeight().aparece(3), Alignment.TopEnd, { ir(1) }) {
-                val g = gh
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Insignia(Icons.Filled.PlayCircle, cookie9, c.inverseOnSurface.copy(alpha = 0.14f), c.inverseOnSurface)
-                    Icon(Icons.Filled.ArrowOutward, null, Modifier.size(22.dp))
-                }
-                Spacer(Modifier.weight(1f))
-                if (g == null) Text("…", style = MaterialTheme.typography.displayMediumEmphasized) else {
-                    Text("${cuenta(g.enCurso)}", style = MaterialTheme.typography.displayMediumEmphasized)
-                    Text(if (g.enCurso == 1) "compilando ahora" else "compilando ahora", style = MaterialTheme.typography.titleSmall)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(10.dp).background(if (g.fallos > 0) Color(0xFFFF6B6B) else Color(0xFF4CD27F), CircleShape))
-                        Text(if (g.fallos == 0) "Sin fallos" else if (g.fallos == 1) "1 con error" else "${g.fallos} con error", style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
+                if (viva) Text(if (Terminales.lista.size == 1) "1 sesión" else "${Terminales.lista.size} sesiones", style = MaterialTheme.typography.bodyMedium)
             }
         }
 
-        // ---- Recientes ----
-        val rec = gh?.recientes.orEmpty()
-        if (rec.isNotEmpty()) Panel(c.surfaceContainerHigh, c.onSurface, cookie6, Modifier.fillMaxWidth().aparece(4)) {
-            Text("Compilaciones recientes", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(bottom = 6.dp))
-            rec.forEachIndexed { i, r ->
-                val dot = when (r.ok) { 1 -> Color(0xFF2E9E57); 0 -> Color(0xFFE0A100); else -> c.error }
-                val pulso = rememberInfiniteTransition(label = "rec")
-                val pa by pulso.animateFloat(0.35f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "pa")
-                Surface(
-                    { ir(1) }, Modifier.fillMaxWidth().aparece(5 + i), shape = RoundedCornerShape(24.dp),
-                    color = c.surfaceContainerHighest,
-                ) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Box(Modifier.size(14.dp).graphicsLayer { alpha = if (r.ok == 0) pa else 1f }.background(dot, CircleShape))
-                        Column(Modifier.weight(1f)) {
-                            Text(r.repo, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(r.estado, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
-                        }
-                        Icon(Icons.Filled.ArrowOutward, null, Modifier.size(18.dp), tint = c.onSurfaceVariant)
-                    }
+        // ---- Almacenamiento ----
+        Panel(c.secondaryContainer, c.onSecondaryContainer, cookie9, Modifier.fillMaxWidth().aparece(3), onClick = { ir(2) }) {
+            val t = tel
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Insignia(Icons.Filled.Folder, cookie6, c.onSecondaryContainer.copy(alpha = 0.14f), c.onSecondaryContainer, 48)
+                Column(Modifier.weight(1f)) {
+                    Text("Almacenamiento", style = MaterialTheme.typography.titleLargeEmphasized)
+                    Text(
+                        if (t != null) "${Formatter.formatShortFileSize(ctx, t.usado)} de ${Formatter.formatShortFileSize(ctx, t.total)}" else "Archivos del teléfono",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
+                Icon(Icons.Filled.ArrowOutward, null, Modifier.size(22.dp))
+            }
+            if (t != null) {
+                val pu = animado(t.usado.toFloat() / t.total.coerceAtLeast(1))
+                LinearWavyProgressIndicator(
+                    progress = { pu }, modifier = Modifier.fillMaxWidth(),
+                    color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
+                )
             }
         }
     }
