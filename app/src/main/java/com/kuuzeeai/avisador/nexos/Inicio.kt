@@ -2,15 +2,8 @@
 
 package com.kuuzeeai.avisador.nexos
 
-import android.app.ActivityManager
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.BitmapFactory
-import android.os.BatteryManager
-import android.os.Build
-import android.os.Environment
-import android.os.StatFs
 import android.text.format.Formatter
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
@@ -59,51 +52,57 @@ import java.util.Calendar
 
 private data class Tel(
     val modelo: String, val android: String, val bateria: Int, val cargando: Boolean,
-    val libre: Long, val total: Long, val ramLibre: Long, val ramTotal: Long,
+    val usado: Long, val total: Long, val ramUsada: Long, val ramTotal: Long, val encendido: Long,
 )
+
+private data class Compi(val repo: String, val estado: String, val ok: Int, val cuando: String) // ok: 1 bien, 0 en curso, -1 falló
 
 private data class GhInfo(
     val usuario: String, val nombre: String, val bio: String, val avatar: String,
     val repos: Int, val seguidores: Int, val siguiendo: Int,
-    val ultimo: String, val estado: String, val ok: Int, // ok: 1 bien, 0 en curso, -1 falló
+    val recientes: List<Compi>, val enCurso: Int, val fallos: Int,
 )
 
-private object InicioCache { var gh: GhInfo? = null; var avatar: ImageBitmap? = null }
+private object InicioCache { var gh: GhInfo? = null; var avatar: ImageBitmap? = null; var tel: Tel? = null }
 
-private fun leerTel(c: Context): Tel {
-    val b = c.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-    val nivel = b?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
-    val escala = b?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-    val st = b?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-    val sf = StatFs(Environment.getDataDirectory().path)
-    val mi = ActivityManager.MemoryInfo()
-    c.getSystemService(ActivityManager::class.java).getMemoryInfo(mi)
+/** Datos del teléfono al que está conectada la terminal (por SSH), no de este. */
+private val GUION = """
+echo "M:§(getprop ro.product.manufacturer)|§(getprop ro.product.model)|§(getprop ro.build.version.release)"
+b=§(cat /sys/class/power_supply/battery/capacity 2>/dev/null); s=§(cat /sys/class/power_supply/battery/status 2>/dev/null)
+if [ -z "§b" ]; then j=§(termux-battery-status 2>/dev/null); b=§(echo "§j" | grep -o '"percentage": *[0-9]*' | grep -o '[0-9]*§'); s=§(echo "§j" | grep -o '"status": *"[A-Za-z_]*"' | cut -d'"' -f4); fi
+echo "B:§b|§s"
+echo "D:§(df -k ~ | tail -1 | tr -s ' ' | cut -d' ' -f2,3)"
+echo "R:§(awk '/MemTotal/{t=§2}/MemAvailable/{a=§2}END{print t" "a}' /proc/meminfo)"
+echo "U:§(cut -d' ' -f1 /proc/uptime)"
+""".replace("§", "$")
+
+private fun leerTel(): Tel {
+    val m = Native.exec(GUION).lines().filter { it.length > 2 && it[1] == ':' }.associate { it[0] to it.substring(2) }
+    val (fab, mod, ver) = (m['M'] ?: "||").split('|').let { Triple(it.getOrElse(0) { "" }, it.getOrElse(1) { "" }, it.getOrElse(2) { "" }) }
+    val bat = (m['B'] ?: "|").split('|')
+    val d = (m['D'] ?: "0 0").trim().split(' ').map { it.toLongOrNull() ?: 0L }
+    val r = (m['R'] ?: "0 0").trim().split(' ').map { it.toLongOrNull() ?: 0L }
+    val total = r.getOrElse(0) { 0L } * 1024
     return Tel(
-        "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}", "Android ${Build.VERSION.RELEASE}",
-        nivel * 100 / escala.coerceAtLeast(1), st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL,
-        sf.availableBytes, sf.totalBytes, mi.availMem, mi.totalMem,
+        "${fab.replaceFirstChar { it.uppercase() }} $mod".trim().ifEmpty { "Teléfono" }, if (ver.isEmpty()) "Android" else "Android $ver",
+        bat.getOrElse(0) { "" }.trim().toIntOrNull() ?: -1, bat.getOrElse(1) { "" }.trim().uppercase().let { it == "CHARGING" || it == "FULL" },
+        d.getOrElse(1) { 0L } * 1024, d.getOrElse(0) { 0L } * 1024,
+        total - r.getOrElse(1) { 0L } * 1024, total, (m['U'] ?: "0").trim().substringBefore('.').toLongOrNull() ?: 0L,
     )
 }
 
 private fun leerGh(c: Context): GhInfo {
     val u = JSONObject(Gh.get(c, "/user"))
-    var ultimo = ""; var estado = ""; var ok = 0
-    val r = org.json.JSONArray(Gh.get(c, "/user/repos?sort=pushed&per_page=1"))
-    if (r.length() > 0) {
-        val full = r.getJSONObject(0).getString("full_name")
-        ultimo = full.substringAfter('/')
-        val runs = JSONObject(Gh.get(c, "/repos/$full/actions/runs?per_page=1")).getJSONArray("workflow_runs")
-        if (runs.length() > 0) {
-            val o = runs.getJSONObject(0)
-            val st = o.optString("status"); val co = o.optString("conclusion")
-            estado = Gh.label(st, co, false) + " · " + Gh.ago(o.optString("updated_at"))
-            ok = if (st != "completed") 0 else if (co == "success") 1 else -1
-        }
+    val lista = runCatching { com.kuuzeeai.avisador.parseRepos(com.kuuzeeai.avisador.Core.repos(Gh.token(c))) }.getOrDefault(emptyList())
+    val con = lista.filter { it.st.isNotBlank() }
+    val recientes = con.sortedByDescending { it.creado }.take(4).map {
+        Compi(it.n.substringAfter('/'), Gh.label(it.st, it.co, false) + " · " + Gh.ago(it.creado), if (it.st != "completed") 0 else if (it.co == "success") 1 else -1, it.creado)
     }
     return GhInfo(
         u.optString("login"), u.optString("name").takeIf { it != "null" } ?: "", u.optString("bio").takeIf { it != "null" } ?: "",
-        u.optString("avatar_url"), u.optInt("public_repos") + u.optInt("owned_private_repos"),
-        u.optInt("followers"), u.optInt("following"), ultimo, estado, ok,
+        u.optString("avatar_url"), lista.size.takeIf { it > 0 } ?: (u.optInt("public_repos") + u.optInt("owned_private_repos")),
+        u.optInt("followers"), u.optInt("following"), recientes,
+        con.count { it.st != "completed" }, con.count { it.st == "completed" && it.co !in listOf("success", "skipped", "cancelled", "neutral") },
     )
 }
 
@@ -187,18 +186,27 @@ private fun Pildora(valor: Int, etiqueta: String, fondo: Color, frente: Color, m
     }
 }
 
-private fun saludo(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-    in 5..11 -> "Buenos días"; in 12..18 -> "Buenas tardes"; else -> "Buenas noches"
+private fun tiempo(seg: Long): String = when {
+    seg >= 86400 -> "${seg / 86400} d ${seg % 86400 / 3600} h"
+    seg >= 3600 -> "${seg / 3600} h ${seg % 3600 / 60} min"
+    else -> "${seg / 60} min"
 }
 
 @Composable
 fun Inicio(ir: (Int) -> Unit) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
-    var tel by remember { mutableStateOf<Tel?>(null) }
+    var tel by remember { mutableStateOf(InicioCache.tel) }
     var gh by remember { mutableStateOf(InicioCache.gh) }
     var avatar by remember { mutableStateOf(InicioCache.avatar) }
-    LaunchedEffect(Unit) { while (true) { tel = withContext(Dispatchers.IO) { runCatching { leerTel(ctx) }.getOrNull() }; delay(5000) } }
+    LaunchedEffect(Sesion.conectado) {
+        if (!Sesion.conectado) { tel = null; return@LaunchedEffect }
+        while (true) {
+            val t = withContext(Dispatchers.IO) { runCatching { leerTel() }.getOrNull() }
+            if (t != null) { tel = t; InicioCache.tel = t }
+            delay(5000)
+        }
+    }
     LaunchedEffect(Unit) {
         while (true) {
             val g = withContext(Dispatchers.IO) { runCatching { leerGh(ctx) }.getOrNull() }
@@ -220,16 +228,11 @@ fun Inicio(ir: (Int) -> Unit) {
 
     Column(
         Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 124.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 4.dp).aparece(0)) {
-            Text(saludo(), style = MaterialTheme.typography.titleMedium, color = c.onSurfaceVariant)
-            Text("Nexus", style = MaterialTheme.typography.displaySmallEmphasized)
-        }
-
         // ---- Perfil ----
-        Panel(c.primaryContainer, c.onPrimaryContainer, sunny, Modifier.fillMaxWidth().aparece(1), Alignment.TopEnd, { ir(1) }) {
+        Panel(c.primaryContainer, c.onPrimaryContainer, sunny, Modifier.fillMaxWidth().aparece(0), Alignment.TopEnd, { ir(1) }) {
             val g = gh
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 val vuelta = giro(18000)
@@ -260,40 +263,49 @@ fun Inicio(ir: (Int) -> Unit) {
             }
         }
 
-        // ---- Teléfono ----
-        Panel(c.secondaryContainer, c.onSecondaryContainer, cookie9, Modifier.fillMaxWidth().aparece(2)) {
+        // ---- Teléfono conectado (el de la terminal) ----
+        Panel(c.secondaryContainer, c.onSecondaryContainer, cookie9, Modifier.fillMaxWidth().aparece(1), onClick = if (Sesion.conectado) null else ({ ir(3) })) {
             val t = tel
-            if (t == null) LinearWavyProgressIndicator(Modifier.fillMaxWidth()) else {
+            if (!Sesion.conectado) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Insignia(Icons.Filled.PhoneAndroid, clover, c.onSecondaryContainer.copy(alpha = 0.14f), c.onSecondaryContainer, 64)
+                    Column {
+                        Text("Teléfono conectado", style = MaterialTheme.typography.titleLargeEmphasized)
+                        Text("Conecta la terminal para ver su batería, almacenamiento y RAM.", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            } else if (t == null) {
+                Text("Teléfono conectado", style = MaterialTheme.typography.labelLarge)
+                LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
+            } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     Box(Modifier.size(118.dp), Alignment.Center) {
-                        val pb = animado(t.bateria / 100f)
+                        val pb = animado(t.bateria.coerceAtLeast(0) / 100f)
                         CircularWavyProgressIndicator(
                             progress = { pb }, modifier = Modifier.fillMaxSize(),
                             color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
                         )
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("${cuenta(t.bateria)}%", style = MaterialTheme.typography.headlineMediumEmphasized)
+                            Text(if (t.bateria < 0) "—" else "${cuenta(t.bateria)}%", style = MaterialTheme.typography.headlineMediumEmphasized)
                             if (t.cargando) Icon(Icons.Filled.Bolt, "Cargando", Modifier.size(20.dp), tint = c.secondary)
                         }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Teléfono", style = MaterialTheme.typography.labelLarge)
+                        Text("Teléfono conectado", style = MaterialTheme.typography.labelLarge)
                         Text(t.modelo, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(t.android + if (t.cargando) " · cargando" else "", style = MaterialTheme.typography.bodyMedium)
+                        Text(t.android + " · encendido " + tiempo(t.encendido), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                val usado = t.total - t.libre
-                Text("Almacenamiento · ${Formatter.formatShortFileSize(ctx, usado)} de ${Formatter.formatShortFileSize(ctx, t.total)}", style = MaterialTheme.typography.labelLarge)
-                val pu = animado(usado.toFloat() / t.total.coerceAtLeast(1))
+                Text("Almacenamiento · ${Formatter.formatShortFileSize(ctx, t.usado)} de ${Formatter.formatShortFileSize(ctx, t.total)}", style = MaterialTheme.typography.labelLarge)
+                val pu = animado(t.usado.toFloat() / t.total.coerceAtLeast(1))
                 LinearWavyProgressIndicator(
                     progress = { pu }, modifier = Modifier.fillMaxWidth(),
                     color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
                 )
                 Spacer(Modifier.height(4.dp))
-                val ram = t.ramTotal - t.ramLibre
-                Text("RAM · ${Formatter.formatShortFileSize(ctx, ram)} de ${Formatter.formatShortFileSize(ctx, t.ramTotal)}", style = MaterialTheme.typography.labelLarge)
-                val pr = animado(ram.toFloat() / t.ramTotal.coerceAtLeast(1))
+                Text("RAM · ${Formatter.formatShortFileSize(ctx, t.ramUsada)} de ${Formatter.formatShortFileSize(ctx, t.ramTotal)}", style = MaterialTheme.typography.labelLarge)
+                val pr = animado(t.ramUsada.toFloat() / t.ramTotal.coerceAtLeast(1))
                 LinearWavyProgressIndicator(
                     progress = { pr }, modifier = Modifier.fillMaxWidth(),
                     color = c.tertiary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
@@ -303,7 +315,7 @@ fun Inicio(ir: (Int) -> Unit) {
 
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // ---- Terminal ----
-            Panel(c.tertiaryContainer, c.onTertiaryContainer, clover, Modifier.weight(1f).fillMaxHeight().aparece(3), onClick = { ir(3) }) {
+            Panel(c.tertiaryContainer, c.onTertiaryContainer, clover, Modifier.weight(1f).fillMaxHeight().aparece(2), onClick = { ir(3) }) {
                 Insignia(Icons.Filled.Terminal, cookie6, c.onTertiaryContainer.copy(alpha = 0.14f), c.onTertiaryContainer)
                 Spacer(Modifier.height(6.dp))
                 Text("Terminal", style = MaterialTheme.typography.titleLargeEmphasized)
@@ -326,45 +338,47 @@ fun Inicio(ir: (Int) -> Unit) {
                     if (viva) Text(if (Terminales.lista.size == 1) "1 sesión" else "${Terminales.lista.size} sesiones", style = MaterialTheme.typography.labelMedium)
                 }
             }
-            // ---- Última compilación ----
-            Panel(c.inverseSurface, c.inverseOnSurface, cookie12, Modifier.weight(1f).fillMaxHeight().aparece(4), Alignment.TopEnd, { ir(1) }) {
+            // ---- Compilaciones en curso ----
+            Panel(c.inverseSurface, c.inverseOnSurface, cookie12, Modifier.weight(1f).fillMaxHeight().aparece(3), Alignment.TopEnd, { ir(1) }) {
                 val g = gh
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Insignia(Icons.Filled.Code, cookie9, c.inverseOnSurface.copy(alpha = 0.14f), c.inverseOnSurface)
+                    Insignia(Icons.Filled.PlayCircle, cookie9, c.inverseOnSurface.copy(alpha = 0.14f), c.inverseOnSurface)
                     Icon(Icons.Filled.ArrowOutward, null, Modifier.size(22.dp))
                 }
-                Spacer(Modifier.height(6.dp))
-                Text("Última compilación", style = MaterialTheme.typography.labelLarge)
-                if (g == null || g.ultimo.isEmpty()) Text("Sin datos", style = MaterialTheme.typography.titleLargeEmphasized) else {
-                    Text(g.ultimo, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.weight(1f))
-                    val dot = when (g.ok) { 1 -> Color(0xFF4CD27F); 0 -> Color(0xFFFFC145); else -> Color(0xFFFF6B6B) }
-                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.padding(top = 6.dp).size(10.dp).background(dot, CircleShape))
-                        Text(g.estado, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.weight(1f))
+                if (g == null) Text("…", style = MaterialTheme.typography.displayMediumEmphasized) else {
+                    Text("${cuenta(g.enCurso)}", style = MaterialTheme.typography.displayMediumEmphasized)
+                    Text(if (g.enCurso == 1) "compilando ahora" else "compilando ahora", style = MaterialTheme.typography.titleSmall)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(10.dp).background(if (g.fallos > 0) Color(0xFFFF6B6B) else Color(0xFF4CD27F), CircleShape))
+                        Text(if (g.fallos == 0) "Sin fallos" else if (g.fallos == 1) "1 con error" else "${g.fallos} con error", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
         }
 
-        // ---- Accesos ----
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Acceso("Actions", Icons.Filled.PlayCircle, clover, c.primary, c.onPrimary, Modifier.weight(1f).aparece(5)) { ir(1) }
-            Acceso("Archivos", Icons.Filled.Folder, cookie6, c.tertiary, c.onTertiary, Modifier.weight(1f).aparece(6)) { ir(2) }
-        }
-    }
-}
-
-@Composable
-private fun Acceso(nombre: String, icono: ImageVector, forma: Shape, fondo: Color, frente: Color, modifier: Modifier, onClick: () -> Unit) {
-    val src = remember { MutableInteractionSource() }
-    Surface(
-        onClick, modifier.pulsa(src), shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        interactionSource = src,
-    ) {
-        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Insignia(icono, forma, fondo, frente, 52)
-            Text(nombre, style = MaterialTheme.typography.titleMediumEmphasized)
+        // ---- Recientes ----
+        val rec = gh?.recientes.orEmpty()
+        if (rec.isNotEmpty()) Panel(c.surfaceContainerHigh, c.onSurface, cookie6, Modifier.fillMaxWidth().aparece(4)) {
+            Text("Compilaciones recientes", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(bottom = 6.dp))
+            rec.forEachIndexed { i, r ->
+                val dot = when (r.ok) { 1 -> Color(0xFF2E9E57); 0 -> Color(0xFFE0A100); else -> c.error }
+                val pulso = rememberInfiniteTransition(label = "rec")
+                val pa by pulso.animateFloat(0.35f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "pa")
+                Surface(
+                    { ir(1) }, Modifier.fillMaxWidth().aparece(5 + i), shape = RoundedCornerShape(24.dp),
+                    color = c.surfaceContainerHighest,
+                ) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.size(14.dp).graphicsLayer { alpha = if (r.ok == 0) pa else 1f }.background(dot, CircleShape))
+                        Column(Modifier.weight(1f)) {
+                            Text(r.repo, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(r.estado, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+                        }
+                        Icon(Icons.Filled.ArrowOutward, null, Modifier.size(18.dp), tint = c.onSurfaceVariant)
+                    }
+                }
+            }
         }
     }
 }

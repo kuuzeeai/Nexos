@@ -80,3 +80,6 @@ Módulos :terminal-emulator y :terminal-view = código de termux-app v0.118.3 (c
 
 ## Hecho (21 dic, 3) — App renombrada Nexus + Inicio
 Label y notificaciones "Nexus"; el release sale como nexus.apk (v1.1-N). Pestañas: 0 Inicio (nexos/Inicio.kt: teléfono, terminal, GitHub, accesos), 1 Actions, 2 Archivos, 3 Terminal; abre en Inicio y conecta SSH sola si hay clave guardada. Archivos: mantener pulsado = selección (descargar, renombrar, copiar, mover, eliminar con confirmación), nueva carpeta, y "Enviar" abre explorador de destino; todo vía Native.exec (rust nexos.rs, comandos cp/mv/rm por SSH). Actions: la pantalla de ejecución lista también el APK de la release de ese run (Art id -1 → Instalar.release). Sin probar.
+
+## Hecho (21 dic, 4) — Inicio v2 y destino de archivos
+Inicio: sin título/saludo, perfil pegado arriba; tarjeta "Teléfono conectado" lee el teléfono de la terminal por SSH (Native.exec: getprop, batería sysfs o termux-battery-status, df, meminfo, uptime), no el de la app; repos = Core.repos (los mismos que Actions); tarjeta oscura = compilaciones en curso/fallos; lista de recientes. Archivos: el selector de destino (copiar/mover/enviar) es ahora hoja inferior con filas animadas y botones redondos; diálogos con esquinas 36dp. Sin probar.

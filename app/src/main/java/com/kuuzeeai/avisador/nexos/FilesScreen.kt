@@ -87,24 +87,29 @@ private fun q(s: String) = "'" + s.replace("'", "'\\''") + "'"
 private fun Pregunta(titulo: String, inicial: String, ok: String, onOk: (String) -> Unit, onCerrar: () -> Unit) {
     var t by remember { mutableStateOf(inicial) }
     AlertDialog(
+        shape = RoundedCornerShape(36.dp), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         onDismissRequest = onCerrar,
         title = { Text(titulo) },
-        text = { OutlinedTextField(t, { t = it }, singleLine = true) },
+        text = { OutlinedTextField(t, { t = it }, singleLine = true, shape = RoundedCornerShape(20.dp)) },
         confirmButton = { TextButton({ if (t.isNotBlank()) onOk(t.trim().replace('/', '_')) }) { Text(ok) } },
         dismissButton = { TextButton(onCerrar) { Text("Cancelar") } },
     )
 }
 
-/** Explorador de carpetas del teléfono para elegir a dónde van los archivos. */
+/** Explorador de carpetas del teléfono (hoja inferior con el estilo de la app) para elegir el destino. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Destino(inicio: String, titulo: String, accion: String, onElegir: (String) -> Unit, onCerrar: () -> Unit) {
     var ruta by remember { mutableStateOf(inicio) }
     var carpetas by remember { mutableStateOf(emptyList<String>()) }
     var error by remember { mutableStateOf("") }
+    var cargando by remember { mutableStateOf(true) }
     var nueva by remember { mutableStateOf(false) }
     var recarga by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    val c = MaterialTheme.colorScheme
     LaunchedEffect(ruta, recarga) {
+        cargando = true
         withContext(Dispatchers.IO) { runCatching { Native.list(ruta) } }
             .onSuccess { t ->
                 val l = t.split('\n')
@@ -113,34 +118,56 @@ private fun Destino(inicio: String, titulo: String, accion: String, onElegir: (S
                 error = ""
             }
             .onFailure { error = it.message ?: "Error" }
+        cargando = false
     }
-    AlertDialog(
-        onDismissRequest = onCerrar,
-        title = { Text(titulo) },
-        text = {
-            Column {
-                Text(ruta, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.StartEllipsis)
-                if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
-                LazyColumn(Modifier.heightIn(max = 320.dp).padding(top = 8.dp)) {
-                    if (ruta != "/") item {
-                        ListItem({ Text("..  (subir)") }, Modifier.clickable { ruta = ruta.substringBeforeLast('/', "").ifEmpty { "/" } },
-                            leadingContent = { Icon(Icons.Filled.ArrowUpward, null) })
-                    }
-                    items(carpetas) { c ->
-                        ListItem({ Text(c, maxLines = 1, overflow = TextOverflow.Ellipsis) }, Modifier.clickable { ruta = "${ruta.trimEnd('/')}/$c" },
-                            leadingContent = { Icon(Icons.Filled.Folder, null) })
+    val hoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onCerrar, sheetState = hoja,
+        shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp), containerColor = c.surface,
+    ) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
+            Row(Modifier.padding(start = 4.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ShapeIcon(Icons.Filled.Folder, Blue, MaterialShapes.Cookie9Sided.toShape(), 56.dp)
+                Column {
+                    Text(titulo, style = MaterialTheme.typography.headlineSmallEmphasized)
+                    Text(ruta, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.StartEllipsis)
+                }
+            }
+            if (cargando) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(bottom = 8.dp))
+            if (error.isNotEmpty()) Text(error, color = c.error, modifier = Modifier.padding(bottom = 8.dp))
+            val filas = (if (ruta != "/") listOf("..") else emptyList()) + carpetas
+            if (!cargando && carpetas.isEmpty() && error.isEmpty()) Text("No hay carpetas aquí", color = c.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+            LazyColumn(Modifier.heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                itemsIndexed(filas, key = { _, n -> "$ruta/$n" }) { i, n ->
+                    val sube = n == ".."
+                    val top = if (i == 0) 28.dp else 6.dp
+                    val end = if (i == filas.lastIndex) 28.dp else 6.dp
+                    Surface(
+                        onClick = { ruta = if (sube) ruta.substringBeforeLast('/', "").ifEmpty { "/" } else "${ruta.trimEnd('/')}/$n" },
+                        modifier = (if (i < 9) Modifier.aparece(i) else Modifier).fillMaxWidth(),
+                        shape = RoundedCornerShape(top, top, end, end), color = c.surfaceContainer,
+                    ) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (sube) ShapeIcon(Icons.Filled.ArrowUpward, Sand, MaterialShapes.Sunny.toShape(), 44.dp)
+                            else ShapeIcon(Icons.Filled.Folder, Blue, MaterialShapes.Cookie9Sided.toShape(), 44.dp)
+                            Text(
+                                if (sube) "Subir una carpeta" else n, Modifier.padding(start = 14.dp),
+                                style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
-        },
-        confirmButton = { TextButton({ onElegir(ruta) }) { Text(accion) } },
-        dismissButton = {
-            Row {
-                TextButton({ nueva = true }) { Icon(Icons.Filled.CreateNewFolder, null); Spacer(Modifier.width(6.dp)); Text("Nueva") }
-                TextButton(onCerrar) { Text("Cancelar") }
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilledTonalButton({ nueva = true }, Modifier.height(56.dp), shape = CircleShape) {
+                    Icon(Icons.Filled.CreateNewFolder, null); Spacer(Modifier.width(8.dp)); Text("Nueva")
+                }
+                Button({ onElegir(ruta) }, Modifier.weight(1f).height(56.dp), shape = CircleShape) {
+                    Text(accion, style = MaterialTheme.typography.titleMedium)
+                }
             }
-        },
-    )
+        }
+    }
     if (nueva) Pregunta("Nueva carpeta", "", "Crear", { n ->
         nueva = false
         scope.launch {
@@ -342,6 +369,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
         }, { destino = ""; subir = emptyList() })
     }
     if (borrar) AlertDialog(
+        shape = RoundedCornerShape(36.dp), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         onDismissRequest = { borrar = false },
         title = { Text("¿Eliminar?") },
         text = { Text(if (sel.size == 1) "Se borrará ${sel.first()} para siempre." else "Se borrarán ${sel.size} elementos para siempre.") },
