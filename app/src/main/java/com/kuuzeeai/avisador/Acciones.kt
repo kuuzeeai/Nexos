@@ -448,7 +448,7 @@ fun Ejecucion(repo: String, id: Long, alIa: () -> Unit, alVolver: () -> Unit) {
                 if (f != null) item { TarjetaFallo(repo, id, x.titulo, f, alIa) }
                 if (x.arts.isNotEmpty()) {
                     item { Text("Archivos", style = MaterialTheme.typography.titleLargeEmphasized, modifier = Modifier.padding(start = 8.dp, top = 8.dp)) }
-                    items(x.arts, key = { it.id }) { a -> FilaArchivo(repo, a, id) }
+                    items(x.arts, key = { "${it.id}${it.n}" }) { a -> FilaArchivo(repo, a, id) }
                 }
                 itemsIndexed(x.trabajos) { i, t ->
                     Entrada(i, "j${id}${t.n}") {
