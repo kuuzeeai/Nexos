@@ -273,10 +273,10 @@ class AccRepo(val codigo: () -> Unit, val instalar: () -> Unit)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CuadroRepo(r: Repo, i: Int, estado: Int, instalando: Boolean, acc: AccRepo, alTocar: () -> Unit) {
+private fun CuadroRepo(r: Repo, i: Int, ancho: Boolean, estado: Int, instalando: Boolean, acc: AccRepo, alTocar: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val c = MaterialTheme.colorScheme
-    val (fondo, tinta) = when (i % 3) {
+    val (fondo, tinta) = when ((i + i / 3) % 3) {
         0 -> Pair(c.primaryContainer, c.onPrimaryContainer)
         1 -> Pair(c.secondaryContainer, c.onSecondaryContainer)
         else -> Pair(c.tertiaryContainer, c.onTertiaryContainer)
@@ -289,10 +289,10 @@ private fun CuadroRepo(r: Repo, i: Int, estado: Int, instalando: Boolean, acc: A
             else -> MaterialShapes.Sunny
         }
     }.toShape()
-    val alto = 190.dp
+    val alto = if (ancho) 136.dp else 180.dp
     val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co, corto = true)} · ${Gh.ago(r.creado)}") +
         "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")
-    Surface(shape = RoundedCornerShape(36.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(36.dp)).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
+    Surface(shape = RoundedCornerShape(40.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(40.dp)).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
         Box(Modifier.fillMaxSize()) {
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = RoundedCornerShape(28.dp), containerColor = c.surfaceContainerHighest, offset = DpOffset(20.dp, 0.dp)) {
                 if (r.co == "success" && r.id != 0L) DropdownMenuItem(
@@ -315,13 +315,17 @@ private fun CuadroRepo(r: Repo, i: Int, estado: Int, instalando: Boolean, acc: A
                     }
                 }
             }
-            Box(Modifier.align(Alignment.BottomEnd).offset(x = 48.dp, y = 48.dp).size(150.dp).background(tinta.copy(alpha = 0.08f), blob))
-            Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.align(Alignment.BottomEnd).offset(x = 56.dp, y = 56.dp).size(190.dp).background(tinta.copy(alpha = 0.08f), blob))
+            val texto: @Composable () -> Unit = {
+                Text(r.n.substringAfter('/'), style = MaterialTheme.typography.titleLargeEmphasized, color = tinta, maxLines = if (ancho) 1 else 2, overflow = TextOverflow.Ellipsis)
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = tinta.copy(alpha = 0.75f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (ancho) Row(Modifier.fillMaxSize().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Insignia(r.st, r.co, 52.dp)
-                Column {
-                    Text(r.n.substringAfter('/'), style = MaterialTheme.typography.titleLargeEmphasized, color = tinta, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(sub, style = MaterialTheme.typography.bodySmall, color = tinta.copy(alpha = 0.75f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
+                Column(Modifier.weight(1f).padding(start = 14.dp)) { texto() }
+            } else Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Insignia(r.st, r.co, 52.dp)
+                Column { texto() }
             }
         }
     }
@@ -355,7 +359,8 @@ fun Repos(
                     if (error != null) item(span = { GridItemSpan(maxLineSpan) }) { Aviso(error, alRefrescar) }
                     if (repos != null) {
                         val lista = repos
-                        items(count = lista.size, key = { lista[it].n }) { i ->
+                        fun ancha(i: Int) = i % 3 == 0 || (i == lista.lastIndex && i % 3 == 1)
+                        items(count = lista.size, key = { lista[it].n }, span = { GridItemSpan(if (ancha(it)) maxLineSpan else 1) }) { i ->
                             val r = lista[i]
                             val acc = AccRepo(
                                 codigo = {
@@ -375,7 +380,7 @@ fun Repos(
                                     }
                                 }
                             )
-                            Entrada(i, r.n) { CuadroRepo(r, i, descargas[r.n] ?: 0, r.n in instalando, acc) { alAbrir(r) } }
+                            Entrada(i, r.n) { CuadroRepo(r, i, ancha(i), descargas[r.n] ?: 0, r.n in instalando, acc) { alAbrir(r) } }
                         }
                     }
                 }

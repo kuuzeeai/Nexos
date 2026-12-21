@@ -90,3 +90,6 @@ Label y notificaciones "Nexus"; el release sale como nexus.apk (v1.1-N). Pestañ
 
 ## Hecho (21 dic, 4) — Inicio v2 y destino de archivos
 Inicio: sin título/saludo, perfil pegado arriba; tarjeta "Teléfono conectado" lee el teléfono de la terminal por SSH (Native.exec: getprop, batería sysfs o termux-battery-status, df, meminfo, uptime), no el de la app; repos = Core.repos (los mismos que Actions); tarjeta oscura = compilaciones en curso/fallos; lista de recientes. Archivos: el selector de destino (copiar/mover/enviar) es ahora hoja inferior con filas animadas y botones redondos; diálogos con esquinas 36dp. Sin probar.
+
+## Hecho (21 dic, 5)
+Inicio sin flechas ni puntos; burbuja Actions en primaryContainer; "Compilando ahora" abre esa ejecución; volver desde Ajustes/ejecución abierta desde Inicio regresa a Inicio (volverInicio en MainActivity); botón de limpiar APK en Inicio y Actions; barra de selección de Archivos fija arriba; repos en burbujas como Inicio (ancha + 2). Batería es la del Samsung (SSH): requiere app Termux:API + pkg termux-api. Sin probar.

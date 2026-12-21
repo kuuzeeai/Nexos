@@ -58,7 +58,7 @@ private data class Tel(
 
 private data class Compi(val repo: String, val estado: String, val ok: Int, val cuando: String) // ok: 1 bien, 0 en curso, -1 falló
 
-private data class Ahora(val repo: String, val pct: Int, val hecho: Int, val total: Int, val paso: String, val inicio: Long)
+private data class Ahora(val repo: String, val pct: Int, val hecho: Int, val total: Int, val paso: String, val inicio: Long, val full: String, val id: Long)
 
 private data class GhInfo(
     val usuario: String, val nombre: String, val bio: String, val avatar: String,
@@ -73,7 +73,7 @@ private object InicioCache { var gh: GhInfo? = null; var avatar: ImageBitmap? = 
 private val GUION = """
 echo "M:§(getprop ro.product.manufacturer)|§(getprop ro.product.model)|§(getprop ro.build.version.release)"
 b=§(cat /sys/class/power_supply/battery/capacity 2>/dev/null); s=§(cat /sys/class/power_supply/battery/status 2>/dev/null)
-if [ -z "§b" ]; then j=§(termux-battery-status 2>/dev/null); b=§(echo "§j" | grep -o '"percentage": *[0-9]*' | grep -o '[0-9]*§'); s=§(echo "§j" | grep -o '"status": *"[A-Za-z_]*"' | cut -d'"' -f4); fi
+if [ -z "§b" ]; then j=§(timeout 5 termux-battery-status 2>/dev/null); b=§(echo "§j" | grep -o '"percentage": *[0-9]*' | grep -o '[0-9]*§'); s=§(echo "§j" | grep -o '"status": *"[A-Za-z_]*"' | cut -d'"' -f4); fi
 echo "B:§b|§s"
 echo "D:§(df -k ~ | tail -1 | tr -s ' ' | cut -d' ' -f2,3)"
 echo "R:§(awk '/MemTotal/{t=§2}/MemAvailable/{a=§2}END{print t" "a}' /proc/meminfo)"
@@ -114,7 +114,7 @@ private fun leerGh(c: Context): GhInfo {
                     if (p.optString("status") == "completed") d++ else if (paso.isEmpty() && p.optString("status") == "in_progress") paso = p.optString("name")
                 }
             }
-            Ahora(r.n.substringAfter('/'), Gh.progress(j), d, t, paso, Gh.time(r.creado))
+            Ahora(r.n.substringAfter('/'), Gh.progress(j), d, t, paso, Gh.time(r.creado), r.n, r.id)
         }.getOrNull()
     }
     return GhInfo(
@@ -213,7 +213,7 @@ private fun tiempo(seg: Long): String = when {
 }
 
 @Composable
-fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
+fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit, alCorrida: (String, Long) -> Unit) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
     var tel by remember { mutableStateOf(InicioCache.tel) }
@@ -243,7 +243,7 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 24.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // ---- Tarjeta de cuenta (la misma de Actions) ----
@@ -251,7 +251,7 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
 
         // ---- Compilación en curso (solo si hay una) ----
         val ah = gh?.ahora
-        if (ah != null) Panel(c.primaryContainer, c.onPrimaryContainer, cookie12, Modifier.fillMaxWidth().aparece(4), onClick = { ir(1) }) {
+        if (ah != null) Panel(c.primaryContainer, c.onPrimaryContainer, cookie12, Modifier.fillMaxWidth().aparece(4), onClick = { alCorrida(ah.full, ah.id) }) {
             val ms by androidx.compose.runtime.produceState(System.currentTimeMillis()) { while (true) { delay(1000); value = System.currentTimeMillis() } }
             val seg = maxOf((ms - ah.inicio) / 1000, 0L)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -275,35 +275,25 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
 
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // ---- Actions (compilaciones) ----
-            Panel(c.inverseSurface, c.inverseOnSurface, cookie12, Modifier.weight(1f).fillMaxHeight().aparece(1), Alignment.TopEnd, { ir(1) }) {
+            Panel(c.primaryContainer, c.onPrimaryContainer, cookie12, Modifier.weight(1f).fillMaxHeight().aparece(1), Alignment.TopEnd, { ir(1) }) {
                 val g = gh
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Insignia(Icons.Filled.PlayCircle, cookie9, c.inverseOnSurface.copy(alpha = 0.14f), c.inverseOnSurface, 48)
-                    Icon(Icons.Filled.ArrowOutward, null, Modifier.size(22.dp))
+                    Insignia(Icons.Filled.PlayCircle, cookie9, c.onPrimaryContainer.copy(alpha = 0.14f), c.onPrimaryContainer, 48)
                 }
                 Text("Actions", style = MaterialTheme.typography.titleLargeEmphasized)
                 if (g == null) Text("…", style = MaterialTheme.typography.bodyLarge) else {
                     Text(if (g.enCurso == 0) "Nada compilando" else "${cuenta(g.enCurso)} compilando", style = MaterialTheme.typography.bodyLarge)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(10.dp).background(if (g.fallos > 0) Color(0xFFFF6B6B) else Color(0xFF4CD27F), CircleShape))
-                        Text(if (g.fallos == 0) "Sin fallos" else if (g.fallos == 1) "1 con error" else "${g.fallos} con error", style = MaterialTheme.typography.bodyMedium)
-                    }
+                    Text(if (g.fallos == 0) "Sin fallos" else if (g.fallos == 1) "1 con error" else "${g.fallos} con error", style = MaterialTheme.typography.bodyMedium)
                 }
             }
             // ---- Terminal ----
             Panel(c.tertiaryContainer, c.onTertiaryContainer, clover, Modifier.weight(1f).fillMaxHeight().aparece(2), onClick = { ir(3) }) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Insignia(Icons.Filled.Terminal, cookie6, c.onTertiaryContainer.copy(alpha = 0.14f), c.onTertiaryContainer, 48)
-                    Icon(Icons.Filled.ArrowOutward, null, Modifier.size(22.dp))
                 }
                 Text("Terminal", style = MaterialTheme.typography.titleLargeEmphasized)
                 val viva = Sesion.conectado
-                val p = rememberInfiniteTransition(label = "punto")
-                val pa by p.animateFloat(0.3f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pa")
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(10.dp).graphicsLayer { alpha = if (viva) pa else 1f }.background(if (viva) Color(0xFF2E9E57) else c.error, CircleShape))
-                    Text(if (viva) "Conectada" else "Sin conexión", style = MaterialTheme.typography.bodyLarge)
-                }
+                Text(if (viva) "Conectada" else "Sin conexión", style = MaterialTheme.typography.bodyLarge)
                 if (viva) Text(if (Terminales.lista.size == 1) "1 sesión" else "${Terminales.lista.size} sesiones", style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -320,7 +310,6 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                Icon(Icons.Filled.ArrowOutward, null, Modifier.size(22.dp))
             }
             if (t != null) {
                 val pu = animado(t.usado.toFloat() / t.total.coerceAtLeast(1))
@@ -328,6 +317,7 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
                     progress = { pu }, modifier = Modifier.fillMaxWidth(),
                     color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
                 )
+                if (t.bateria < 0) Text("Batería · falta la app Termux:API", style = MaterialTheme.typography.labelLarge)
                 if (t.bateria >= 0) {
                     Spacer(Modifier.height(4.dp))
                     Text("Batería · ${t.bateria}%" + if (t.cargando) " · cargando" else "", style = MaterialTheme.typography.labelLarge)

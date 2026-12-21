@@ -310,22 +310,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
         ) {
             item {
                 Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (sel.isNotEmpty()) {
-                        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                            Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                IconButton({ sel = emptySet() }) { Icon(Icons.Filled.Close, "Cancelar") }
-                                Text("${sel.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                val unico = sel.singleOrNull()?.let { n -> items.firstOrNull { it.name == n } }
-                                if (unico != null && !unico.dir) IconButton({ pending = ruta(unico.name); saver.launch(unico.name) }) { Icon(Icons.Filled.Download, "Descargar") }
-                                if (sel.size == 1) IconButton({ renombrar = true }) { Icon(Icons.Filled.Edit, "Renombrar") }
-                                IconButton({ destino = "copiar" }) { Icon(Icons.Filled.ContentCopy, "Copiar") }
-                                IconButton({ destino = "mover" }) { Icon(Icons.Filled.ContentCut, "Mover") }
-                                IconButton({ borrar = true }) { Icon(Icons.Filled.Delete, "Eliminar") }
-                            }
-                        }
-                    } else if (!root) {
-                        FilledTonalIconButton(::up) { Icon(Icons.Filled.ArrowUpward, "Subir carpeta") }
-                    }
+                    if (!root) FilledTonalIconButton(::up) { Icon(Icons.Filled.ArrowUpward, "Subir carpeta") }
                     Text(
                         if (root) "Archivos" else path.substringAfterLast('/').ifEmpty { "/" },
                         style = MaterialTheme.typography.displayMedium,
@@ -384,6 +369,25 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                     }
                 }
             }
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = sel.isNotEmpty(),
+            modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp, vertical = 8.dp),
+            enter = androidx.compose.animation.slideInVertically { -it } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically { -it } + androidx.compose.animation.fadeOut(),
+        ) {
+                        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, shadowElevation = 8.dp) {
+                            Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                IconButton({ sel = emptySet() }) { Icon(Icons.Filled.Close, "Cancelar") }
+                                Text("${sel.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                val unico = sel.singleOrNull()?.let { n -> items.firstOrNull { it.name == n } }
+                                if (unico != null && !unico.dir) IconButton({ pending = ruta(unico.name); saver.launch(unico.name) }) { Icon(Icons.Filled.Download, "Descargar") }
+                                if (sel.size == 1) IconButton({ renombrar = true }) { Icon(Icons.Filled.Edit, "Renombrar") }
+                                IconButton({ destino = "copiar" }) { Icon(Icons.Filled.ContentCopy, "Copiar") }
+                                IconButton({ destino = "mover" }) { Icon(Icons.Filled.ContentCut, "Mover") }
+                                IconButton({ borrar = true }) { Icon(Icons.Filled.Delete, "Eliminar") }
+                            }
+                        }
         }
         Column(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SmallFloatingActionButton({ if (!busy) nueva = true }) { Icon(Icons.Filled.CreateNewFolder, "Nueva carpeta") }

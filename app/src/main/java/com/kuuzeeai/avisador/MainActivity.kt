@@ -120,6 +120,9 @@ private fun cadena(p: Pant): List<Pant> {
     return l
 }
 
+/** Pantalla abierta directo desde Inicio: al volver de ella se regresa a Inicio. */
+private var volverInicio: Pant? = null
+
 class MainActivity : ComponentActivity() {
     private var nav by mutableStateOf<Pant>(PToken)
     private var reanudado by mutableIntStateOf(0)
@@ -138,6 +141,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); route(i) }
 
     private fun route(i: Intent?) {
+        volverInicio = null
         if (!Intro.hecha(this)) { nav = PIntro; Sesion.tab = 1; return }
         if (Gh.token(this).isEmpty()) { nav = PToken; Sesion.tab = 1; return }
         try { startForegroundService(Intent(this, Watcher::class.java)) } catch (e: Exception) {}
@@ -193,7 +197,6 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
     var repos by remember { mutableStateOf<List<Repo>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var manual by remember { mutableStateOf(false) }
-    var archivos by remember { mutableIntStateOf(0) }
     var progresoAtras by remember { mutableFloatStateOf(0f) }
 
     suspend fun traer() {
@@ -204,8 +207,10 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
         if (nav is PRepos) while (true) { traer(); delay(30000) }
     }
     LaunchedEffect(repos != null) { repos?.let { precargar(ctx, it.take(5).map { r -> r.n }) } }
-    // Al volver a la app (por ejemplo tras el instalador) avisa si quedan APK bajados
-    LaunchedEffect(reanudado) { archivos = Instalar.contar(ctx) }
+    val actual by rememberUpdatedState(nav)
+    fun volver(destino: Pant) {
+        if (actual == volverInicio) { volverInicio = null; Sesion.tab = 0 } else ir(destino)
+    }
 
     val inicio = remember { cadena(nav) }
     val pila = remember { mutableStateListOf<Pant>().also { it.addAll(inicio) } }
@@ -228,7 +233,7 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
         try {
             eventos.collect { progresoAtras = it.progress }
             progresoAtras = 0f
-            ir(if (pila.size > 1) pila[pila.size - 2] else atras(nav))
+            volver(if (pila.size > 1) pila[pila.size - 2] else atras(nav))
         } catch (e: CancellationException) {
             progresoAtras = 0f
         }
@@ -263,33 +268,13 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                         alAbrir = { ir(PRuns(it.n)) },
                         alAjustes = { ir(PAjustes) }
                     )
-                    PAjustes -> Ajustes({ ir(PRepos) }, { ir(PApariencia) }, { ir(PToken) }, { ir(PIa) }, { ir(PTerminal) })
+                    PAjustes -> Ajustes({ volver(PRepos) }, { ir(PApariencia) }, { ir(PToken) }, { ir(PIa) }, { ir(PTerminal) })
                     PTerminal -> PantallaTerminalAjustes { ir(PAjustes) }
                     PIa -> PantallaIa({ ir(PAjustes) }) { ir(PProv(it)) }
                     is PProv -> PantallaProveedor(p.id) { ir(PIa) }
                     PApariencia -> PantallaApariencia { ir(PAjustes) }
                     is PRuns -> Ejecuciones(p.repo, { ir(PRepos) }) { ir(PRun(p.repo, it)) }
-                    is PRun -> Ejecucion(p.repo, p.id, { ir(PIa) }) { ir(PRuns(p.repo)) }
-                }
-            }
-        }
-        val c = MaterialTheme.colorScheme
-        AnimatedVisibility(
-            visible = archivos > 0,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp)
-        ) {
-            Surface(
-                onClick = { Instalar.limpiar(ctx); archivos = 0 },
-                shape = RoundedCornerShape(24.dp), color = c.tertiaryContainer, shadowElevation = 8.dp
-            ) {
-                Row(Modifier.padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_limpiar), null, Modifier.size(26.dp), tint = c.onTertiaryContainer)
-                    Column(Modifier.padding(start = 14.dp)) {
-                        Text(if (archivos == 1) "1 archivo" else "$archivos archivos", style = MaterialTheme.typography.titleSmall, color = c.onTertiaryContainer)
-                        Text("Toca para limpiar", style = MaterialTheme.typography.bodySmall, color = c.onTertiaryContainer.copy(alpha = 0.8f))
-                    }
+                    is PRun -> Ejecucion(p.repo, p.id, { ir(PIa) }) { volver(PRuns(p.repo)) }
                 }
             }
         }
@@ -346,6 +331,9 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
         }
     }
     BackHandler(enabled = tab != 0) { Sesion.tab = 0 }
+    // APK bajados: botón para limpiar en Inicio y Actions.
+    var archivos by remember { mutableIntStateOf(0) }
+    LaunchedEffect(reanudado, tab) { archivos = Instalar.contar(ctx) }
 
     Box(Modifier.fillMaxSize().registraToque()) {
         Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(MaterialTheme.colorScheme.background)) {
@@ -379,7 +367,34 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                     }
                     2 -> Box(Modifier.fillMaxSize()) { FilesScreen(ruta) { ruta = it } }
                     1 -> Raiz(nav, reanudado, ir)
-                    else -> Inicio({ Sesion.tab = it }) { Sesion.tab = 1; ir(PAjustes) }
+                    else -> Inicio(
+                        ir = {
+                            if (it == 1) { volverInicio = null; ir(if (Gh.token(ctx).isEmpty()) PToken else PRepos) }
+                            Sesion.tab = it
+                        },
+                        alAjustes = { volverInicio = PAjustes; ir(PAjustes); Sesion.tab = 1 },
+                        alCorrida = { r, id -> volverInicio = PRun(r, id); ir(PRun(r, id)); Sesion.tab = 1 },
+                    )
+                }
+            }
+        }
+        val c = MaterialTheme.colorScheme
+        AnimatedVisibility(
+            visible = archivos > 0 && tab <= 1,
+            enter = slideInVertically { it } + fadeIn(),
+            exit = slideOutVertically { it } + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp)
+        ) {
+            Surface(
+                onClick = { Instalar.limpiar(ctx); archivos = 0 },
+                shape = RoundedCornerShape(24.dp), color = c.tertiaryContainer, shadowElevation = 8.dp
+            ) {
+                Row(Modifier.padding(horizontal = 22.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_limpiar), null, Modifier.size(26.dp), tint = c.onTertiaryContainer)
+                    Column(Modifier.padding(start = 14.dp)) {
+                        Text(if (archivos == 1) "1 archivo" else "$archivos archivos", style = MaterialTheme.typography.titleSmall, color = c.onTertiaryContainer)
+                        Text("Toca para limpiar", style = MaterialTheme.typography.bodySmall, color = c.onTertiaryContainer.copy(alpha = 0.8f))
+                    }
                 }
             }
         }
