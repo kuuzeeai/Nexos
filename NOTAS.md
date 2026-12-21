@@ -110,3 +110,4 @@ Tema Neumorphism blanco: 5.º modo "Neumo" en Ajustes > Apariencia (Neumorfismo.
 - (21 dic) apk.yml: caché de Cargo (cargo-ndk, registry, rust/target); Gradle ya lo cachea setup-gradle. Solo acelera, no cambia el APK.
 - (21 dic) Neumo completo: relieve en tarjetas de Ajustes/IA/Presentacion/errores/Archivos/Notas/Visor/Conectar; campos de texto hundidos (Modifier.neuH, Neumorfismo.kt); Tone.back() blanco en Neumo; bordes suaves. Diálogos y hojas solo blancos (sin relieve). Sin probar.
 - (21 dic) Inicio: burbujas redimensionables arrastrando la asa de la esquina (mantener pulsado sin mover = modo edición; asa abajo-der, paleta arriba-der, tocar fuera sale). tam = columnas*10+filas (1-2 x 1-3; viejos 0/1/2 siguen valiendo). Visor sin relieve Neumo (fondo negro). Sin probar.
+- (21 dic) Neumo: sin figuras decorativas de fondo en burbujas de Inicio, Repos y Ejecuciones (if !LocalNeu). Arreglado import detectDragGestures en Mosaico.kt.

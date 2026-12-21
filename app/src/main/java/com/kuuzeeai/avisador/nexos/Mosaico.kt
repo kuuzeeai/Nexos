@@ -12,6 +12,7 @@ import com.kuuzeeai.avisador.NEU_FONDO
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -155,7 +156,7 @@ fun Mosaico(burbujas: List<Burbuja>) {
                                 Modifier.align(Alignment.BottomEnd).padding(12.dp).size(44.dp).background(p, CircleShape)
                                     .pointerInput(a.id) {
                                         var w0 = 0f; var h0 = 0f; var dx = 0f; var dy = 0f
-                                        androidx.compose.foundation.gestures.detectDragGestures(
+                                        detectDragGestures(
                                             onDragStart = { val r = sitios[a.id]; w0 = r?.width ?: 0f; h0 = r?.height ?: 0f; dx = 0f; dy = 0f },
                                             onDragEnd = { guardar(ctx, orden) },
                                             onDragCancel = { guardar(ctx, orden) },
@@ -237,7 +238,7 @@ private fun Cara(b: Burbuja, a: Ajuste) {
     }
     Surface(Modifier.fillMaxSize().neu(RoundedCornerShape(40.dp)), shape = RoundedCornerShape(40.dp), color = fondo, contentColor = tinta) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.align(Alignment.BottomEnd).offset(56.dp, 56.dp).size(170.dp).graphicsLayer { rotationZ = r }.background(lerp(fondo, tinta, 0.10f), forma))
+            if (!LocalNeu.current) Box(Modifier.align(Alignment.BottomEnd).offset(56.dp, 56.dp).size(170.dp).graphicsLayer { rotationZ = r }.background(lerp(fondo, tinta, 0.10f), forma))
             Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(if (chica) 4.dp else 12.dp, Alignment.CenterVertically)) {
                 if (compacta) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Insignia(b.icono, forma, tinta.copy(alpha = 0.14f), tinta, 40)

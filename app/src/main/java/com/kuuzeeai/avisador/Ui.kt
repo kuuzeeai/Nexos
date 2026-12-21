@@ -325,7 +325,7 @@ private fun CuadroRepo(r: Repo, i: Int, ancho: Boolean, estado: Int, instalando:
                     }
                 }
             }
-            Box(Modifier.align(Alignment.BottomEnd).offset(x = 56.dp, y = 56.dp).size(190.dp).background(tinta.copy(alpha = 0.08f), blob))
+            if (!LocalNeu.current) Box(Modifier.align(Alignment.BottomEnd).offset(x = 56.dp, y = 56.dp).size(190.dp).background(tinta.copy(alpha = 0.08f), blob))
             val texto: @Composable () -> Unit = {
                 Text(r.n.substringAfter('/'), style = MaterialTheme.typography.titleLargeEmphasized, color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = tinta.copy(alpha = 0.75f), maxLines = 3, overflow = TextOverflow.Ellipsis)

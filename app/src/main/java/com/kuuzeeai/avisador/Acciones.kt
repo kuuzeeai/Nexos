@@ -294,7 +294,7 @@ private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit,
     Surface(shape = forma, color = fondo, modifier = tam.neu(forma).clip(forma).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
         Box(Modifier.fillMaxSize()) {
             val g = if (grande) 150.dp else 84.dp
-            Box(Modifier.align(Alignment.BottomEnd).offset(x = g / 3, y = g / 3).size(g).background(tinta.copy(alpha = 0.08f), blob))
+            if (!LocalNeu.current) Box(Modifier.align(Alignment.BottomEnd).offset(x = g / 3, y = g / 3).size(g).background(tinta.copy(alpha = 0.08f), blob))
             Column(Modifier.fillMaxSize().padding(pad), verticalArrangement = Arrangement.SpaceBetween) {
                 Insignia(e.st, e.co, if (grande) 46.dp else 30.dp)
                 Column {
