@@ -127,13 +127,14 @@ fun AvTheme(content: @Composable () -> Unit) {
     else if (Build.VERSION.SDK_INT >= 31) { if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx) }
     else if (dark) darkColorScheme() else lightColorScheme()
     val colors = if (modo == 3) base.negroPuro() else base
+    val negro = com.kuuzeeai.avisador.nexos.Sesion.let { it.conectado && it.tab == 0 }
     val view = LocalView.current
     SideEffect {
         val w = (ctx as? Activity)?.window
         if (w != null) {
             val ic = WindowCompat.getInsetsController(w, view)
-            ic.isAppearanceLightStatusBars = !dark
-            ic.isAppearanceLightNavigationBars = !dark
+            ic.isAppearanceLightStatusBars = !dark && !negro
+            ic.isAppearanceLightNavigationBars = !dark && !negro
         }
     }
     MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), content = content)
@@ -347,7 +348,7 @@ fun Repos(
                 LazyVerticalStaggeredGrid(
                     columns = StaggeredGridCells.Fixed(2),
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 110.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
                     verticalItemSpacing = 12.dp,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {

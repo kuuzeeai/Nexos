@@ -89,7 +89,7 @@ private fun FilaAjuste(titulo: String, resumen: String, icono: Int, forma: Shape
 }
 
 @Composable
-fun Ajustes(alVolver: () -> Unit, alApariencia: () -> Unit, alToken: () -> Unit, alIa: () -> Unit) {
+fun Ajustes(alVolver: () -> Unit, alApariencia: () -> Unit, alToken: () -> Unit, alIa: () -> Unit, alTerminal: () -> Unit) {
     val ctx = LocalContext.current
     val resumen = "${MODOS[Apariencia.modo(ctx)]} · ${PALETAS[Apariencia.paleta(ctx)].nombre}"
     Column(Modifier.fillMaxSize()) {
@@ -101,13 +101,14 @@ fun Ajustes(alVolver: () -> Unit, alApariencia: () -> Unit, alToken: () -> Unit,
             Entrada(0) { FilaAjuste("Apariencia", resumen, R.drawable.ic_paleta, MaterialShapes.Sunny.toShape(), alApariencia) }
             Entrada(1) { FilaAjuste("Token de GitHub", "Cambiar la cuenta o los permisos", R.drawable.ic_llave, MaterialShapes.Cookie9Sided.toShape(), alToken) }
             Entrada(2) { FilaAjuste("IA para arreglar", Ia.activo(ctx).ifBlank { "Conecta una IA para arreglar errores" }, R.drawable.ic_ia, MaterialShapes.Cookie6Sided.toShape(), alIa) }
+            Entrada(3) { FilaAjuste("Terminal", "Tamaño de letra y equipo conectado", R.drawable.ic_terminal, MaterialShapes.Cookie12Sided.toShape(), alTerminal) }
             Spacer(Modifier.height(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp))
         }
     }
 }
 
 @Composable
-private fun Seccion(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
+internal fun Seccion(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
     Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(titulo, style = MaterialTheme.typography.titleMediumEmphasized)

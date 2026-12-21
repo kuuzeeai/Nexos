@@ -1,3 +1,4 @@
+mod nexos;
 use jni::{objects::{JClass, JString}, sys::jstring, JNIEnv};
 use serde_json::{json, Value};
 use std::time::Duration;

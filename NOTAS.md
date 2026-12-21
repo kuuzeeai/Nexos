@@ -71,3 +71,6 @@ CuadroEjecucion: cuadros chicos con aspectRatio 0.82 (tamaño original) para que
 
 ## Hecho (19 dic, noche 2)
 Mantener presionada una ejecución -> menú Descargar código (zipball del commit a Descargas, Codigo.kt + Core.codigo) o Eliminar (confirmación; Core.borrar, DELETE run; necesita token con Actions en escritura). Scroll: forma .toShape() ahora dentro de remember (Acciones/Insignia) y build en release con R8 (como Jikai; apk.yml usa assembleRelease). Sin probar.
+
+## Hecho (21 dic) — Nexos unido a Actions (v1.1)
+Todo Nexos entró a esta app: paquete .../avisador/nexos/ (Terminal, Archivos, Conectar SSH, KeepAlive, Vault, Bar de cristal). Núcleo Rust: rust/src/nexos.rs (JNI Java_com_kuuzeeai_avisador_nexos_Native_*), cargado desde la misma lib avisador_core. Barra de Nexos con 3 pestañas: Terminal, Archivos, Actions (la barra se oculta en pantallas hondas de Actions). Estado compartido en nexos/Util.kt (Sesion: conectado/auto/tab/cerrar). MainActivity.Principal arma pestañas + mantiene viva la conexión. Ajustes de Actions tiene fila "Terminal" (TerminalAjustes.kt: letra, olvidar contraseña, cerrar sesión). Tema/colores = los de Actions. applicationId y firma NO cambian. Workflow ahora publica Release (v1.1-N, actions.apk) porque la cuota de artifacts está llena. Sin probar. Repo/app Nexos vieja intactos.

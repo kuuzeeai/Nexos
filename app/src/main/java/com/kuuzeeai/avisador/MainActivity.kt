@@ -8,7 +8,37 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kuuzeeai.avisador.nexos.ConnectScreen
+import com.kuuzeeai.avisador.nexos.FilesScreen
+import com.kuuzeeai.avisador.nexos.FloatingBar
+import com.kuuzeeai.avisador.nexos.KeepAlive
+import com.kuuzeeai.avisador.nexos.Native
+import com.kuuzeeai.avisador.nexos.Opciones
+import com.kuuzeeai.avisador.nexos.Sesion
+import com.kuuzeeai.avisador.nexos.Tamano
+import com.kuuzeeai.avisador.nexos.TerminalScreen
+import com.kuuzeeai.avisador.nexos.hasSaved
+import com.kuuzeeai.avisador.nexos.reconnect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -63,12 +93,13 @@ data object PRepos : Pant
 data object PAjustes : Pant
 data object PApariencia : Pant
 data object PIa : Pant
+data object PTerminal : Pant
 data class PProv(val id: String) : Pant
 data class PRuns(val repo: String) : Pant
 data class PRun(val repo: String, val id: Long) : Pant
 
 private fun atras(p: Pant): Pant = when (p) {
-    is PRun -> PRuns(p.repo); PIa -> PAjustes; is PProv -> PIa; is PRuns -> PRepos; PApariencia -> PAjustes; PAjustes -> PRepos; PToken -> PAjustes; PRepos -> PRepos; PIntro -> PIntro
+    is PRun -> PRuns(p.repo); PIa -> PAjustes; PTerminal -> PAjustes; is PProv -> PIa; is PRuns -> PRepos; PApariencia -> PAjustes; PAjustes -> PRepos; PToken -> PAjustes; PRepos -> PRepos; PIntro -> PIntro
 }
 
 /** Pantallas desde la raíz hasta [p], para que "atrás" funcione aunque se abra directo (p. ej. desde un aviso). */
@@ -90,8 +121,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         enableEdgeToEdge()
+        Opciones.cargar(this)
+        Sesion.tab = if (hasSaved(this)) 0 else 2
         route(intent)
-        setContent { AvTheme { Raiz(nav, reanudado) { nav = it } } }
+        setContent { AvTheme { Principal(nav, reanudado) { nav = it } } }
     }
 
     override fun onResume() { super.onResume(); reanudado++ }
@@ -99,8 +132,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); route(i) }
 
     private fun route(i: Intent?) {
-        if (!Intro.hecha(this)) { nav = PIntro; return }
-        if (Gh.token(this).isEmpty()) { nav = PToken; return }
+        if (!Intro.hecha(this)) { nav = PIntro; Sesion.tab = 2; return }
+        if (Gh.token(this).isEmpty()) { nav = PToken; Sesion.tab = 2; return }
         try { startForegroundService(Intent(this, Watcher::class.java)) } catch (e: Exception) {}
         val r = i?.getStringExtra("repo")
         val id = i?.getLongExtra("run", 0L) ?: 0L
@@ -117,7 +150,7 @@ class MainActivity : ComponentActivity() {
                 } catch (e: Exception) {}
             }.start()
         }
-        if (r != null && id != 0L) nav = PRun(r, id) else if (nav is PToken) nav = PRepos
+        if (r != null && id != 0L) { nav = PRun(r, id); Sesion.tab = 2 } else if (nav is PToken) nav = PRepos
     }
 }
 
@@ -224,7 +257,8 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                         alAbrir = { ir(PRuns(it.n)) },
                         alAjustes = { ir(PAjustes) }
                     )
-                    PAjustes -> Ajustes({ ir(PRepos) }, { ir(PApariencia) }, { ir(PToken) }, { ir(PIa) })
+                    PAjustes -> Ajustes({ ir(PRepos) }, { ir(PApariencia) }, { ir(PToken) }, { ir(PIa) }, { ir(PTerminal) })
+                    PTerminal -> PantallaTerminalAjustes { ir(PAjustes) }
                     PIa -> PantallaIa({ ir(PAjustes) }) { ir(PProv(it)) }
                     is PProv -> PantallaProveedor(p.id) { ir(PIa) }
                     PApariencia -> PantallaApariencia { ir(PAjustes) }
@@ -238,7 +272,7 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
             visible = archivos > 0,
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 20.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 100.dp)
         ) {
             Surface(
                 onClick = { Instalar.limpiar(ctx); archivos = 0 },
@@ -252,6 +286,82 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Pantalla principal: la barra de cristal de Nexos con Terminal, Archivos y Actions. */
+@Composable
+private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val tab = Sesion.tab
+    var ruta by remember { mutableStateOf("storage/shared") }
+    val teclado = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val backdrop = rememberLayerBackdrop()
+
+    SideEffect {
+        Sesion.cerrar = {
+            KeepAlive.stop(ctx)
+            Sesion.auto = false
+            scope.launch {
+                withContext(Dispatchers.IO) { runCatching { Native.disconnect() } }
+                Sesion.conectado = false
+            }
+        }
+    }
+    // Mantiene viva la conexión y, si se cae, vuelve a entrar sola.
+    LaunchedEffect(Sesion.conectado) {
+        if (!Sesion.conectado) return@LaunchedEffect
+        KeepAlive.start(ctx)
+        while (true) {
+            delay(1500)
+            val viva = withContext(Dispatchers.IO) { runCatching { Native.screen(0) }.isSuccess }
+            if (!viva) {
+                if (!hasSaved(ctx)) {
+                    KeepAlive.stop(ctx)
+                    Sesion.conectado = false
+                    break
+                }
+                withContext(Dispatchers.IO) { reconnect(ctx, Tamano.cols, Tamano.rows) }
+                delay(1500)
+            }
+        }
+    }
+    BackHandler(enabled = tab != 0) { Sesion.tab = 0 }
+
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(MaterialTheme.colorScheme.background)) {
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it * dir / 4 } + fadeIn(tween(320))) togetherWith
+                        (slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it * dir / 4 } + fadeOut(tween(200)))
+                },
+                label = "pestana"
+            ) { t ->
+                if (t < 2 && !Sesion.conectado) {
+                    Box(Modifier.fillMaxSize().padding(bottom = 90.dp)) {
+                        ConnectScreen(Sesion.auto) { ruta = "storage/shared"; Sesion.auto = false; Sesion.conectado = true }
+                    }
+                } else when (t) {
+                    0 -> Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding()) {
+                        TerminalScreen(Modifier.weight(1f))
+                        if (!teclado) Spacer(Modifier.height(80.dp))
+                    }
+                    1 -> Box(Modifier.fillMaxSize().systemBarsPadding()) { FilesScreen(ruta) { ruta = it } }
+                    else -> Raiz(nav, reanudado, ir)
+                }
+            }
+        }
+        AnimatedVisibility(
+            visible = !teclado && (tab != 2 || nav is PRepos),
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it }
+        ) {
+            FloatingBar(backdrop, tab, { Sesion.tab = it }, Modifier.navigationBarsPadding().padding(bottom = 12.dp))
         }
     }
 }

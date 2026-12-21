@@ -1,1 +1,2 @@
 -keep class com.kuuzeeai.avisador.Core { *; }
+-keep class com.kuuzeeai.avisador.nexos.Native { *; }

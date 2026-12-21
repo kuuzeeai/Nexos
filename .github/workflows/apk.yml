@@ -1,5 +1,7 @@
 name: APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -10,7 +12,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.9.4 }
       - run: rustup target add aarch64-linux-android && cargo install cargo-ndk --locked
-      - run: cargo ndk -t arm64-v8a --platform 26 -o ../app/src/main/jniLibs build --release
+      - run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk -t arm64-v8a --platform 26 -o ../app/src/main/jniLibs build --release
         working-directory: rust
       - run: echo "$KEY" | base64 -d > "$RUNNER_TEMP/avisador.p12"
         env: { KEY: "${{ secrets.KEYSTORE_B64 }}" }
@@ -18,5 +22,8 @@ jobs:
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/avisador.p12
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-      - uses: actions/upload-artifact@v4
-        with: { name: apk, path: app/build/outputs/apk/release/*.apk }
+      # Release en vez de artifact: la cuota de artifacts está llena.
+      - run: |
+          cp app/build/outputs/apk/release/*.apk actions.apk
+          gh release create "v1.1-${{ github.run_number }}" actions.apk --title "Actions ${{ github.run_number }}" --notes "APK compilada" --target "$GITHUB_SHA"
+        env: { GH_TOKEN: "${{ github.token }}" }
