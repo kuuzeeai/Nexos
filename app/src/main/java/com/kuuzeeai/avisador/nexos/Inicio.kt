@@ -212,11 +212,11 @@ fun Inicio(ir: (Int) -> Unit) {
         }
     }
     val prefs = remember { ctx.getSharedPreferences("nexos", Context.MODE_PRIVATE) }
-    val sunny = remember { MaterialShapes.Sunny.toShape() }
-    val cookie12 = remember { MaterialShapes.Cookie12Sided.toShape() }
-    val cookie9 = remember { MaterialShapes.Cookie9Sided.toShape() }
-    val cookie6 = remember { MaterialShapes.Cookie6Sided.toShape() }
-    val clover = remember { MaterialShapes.Clover4Leaf.toShape() }
+    val sunny = MaterialShapes.Sunny.toShape()
+    val cookie12 = MaterialShapes.Cookie12Sided.toShape()
+    val cookie9 = MaterialShapes.Cookie9Sided.toShape()
+    val cookie6 = MaterialShapes.Cookie6Sided.toShape()
+    val clover = MaterialShapes.Clover4Leaf.toShape()
 
     Column(
         Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
@@ -266,8 +266,9 @@ fun Inicio(ir: (Int) -> Unit) {
             if (t == null) LinearWavyProgressIndicator(Modifier.fillMaxWidth()) else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     Box(Modifier.size(118.dp), Alignment.Center) {
+                        val pb = animado(t.bateria / 100f)
                         CircularWavyProgressIndicator(
-                            progress = { animado(t.bateria / 100f) }, modifier = Modifier.fillMaxSize(),
+                            progress = { pb }, modifier = Modifier.fillMaxSize(),
                             color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
                         )
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -284,15 +285,17 @@ fun Inicio(ir: (Int) -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 val usado = t.total - t.libre
                 Text("Almacenamiento · ${Formatter.formatShortFileSize(ctx, usado)} de ${Formatter.formatShortFileSize(ctx, t.total)}", style = MaterialTheme.typography.labelLarge)
+                val pu = animado(usado.toFloat() / t.total.coerceAtLeast(1))
                 LinearWavyProgressIndicator(
-                    progress = { animado(usado.toFloat() / t.total.coerceAtLeast(1)) }, modifier = Modifier.fillMaxWidth(),
+                    progress = { pu }, modifier = Modifier.fillMaxWidth(),
                     color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
                 )
                 Spacer(Modifier.height(4.dp))
                 val ram = t.ramTotal - t.ramLibre
                 Text("RAM · ${Formatter.formatShortFileSize(ctx, ram)} de ${Formatter.formatShortFileSize(ctx, t.ramTotal)}", style = MaterialTheme.typography.labelLarge)
+                val pr = animado(ram.toFloat() / t.ramTotal.coerceAtLeast(1))
                 LinearWavyProgressIndicator(
-                    progress = { animado(ram.toFloat() / t.ramTotal.coerceAtLeast(1)) }, modifier = Modifier.fillMaxWidth(),
+                    progress = { pr }, modifier = Modifier.fillMaxWidth(),
                     color = c.tertiary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
                 )
             }
