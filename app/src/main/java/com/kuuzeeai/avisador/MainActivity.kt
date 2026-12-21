@@ -194,14 +194,14 @@ private fun Capa(visible: Boolean, inicial: Boolean, atras: Float, alIr: () -> U
 private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var repos by remember { mutableStateOf<List<Repo>?>(null) }
+    var repos by remember { mutableStateOf(UltimosRepos.leer(ctx)) }
     var error by remember { mutableStateOf<String?>(null) }
     var manual by remember { mutableStateOf(false) }
     var progresoAtras by remember { mutableFloatStateOf(0f) }
 
     suspend fun traer() {
         val r = withContext(Dispatchers.IO) { Core.repos(Gh.token(ctx)) }
-        if (r.startsWith("ERR:")) error = r.drop(4) else { error = null; repos = parseRepos(r) }
+        if (r.startsWith("ERR:")) error = r.drop(4) else { error = null; repos = parseRepos(r); UltimosRepos.guardar(ctx, r) }
     }
     LaunchedEffect(nav is PRepos) {
         if (nav is PRepos) while (true) { traer(); delay(30000) }
@@ -257,7 +257,7 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                         alConectar = { t ->
                             Gh.saveToken(ctx, t)
                             try { ctx.startForegroundService(Intent(ctx, Watcher::class.java)) } catch (e: Exception) {}
-                            repos = null; error = null
+                            repos = null; error = null; UltimosRepos.guardar(ctx, null)
                             ir(PRepos)
                         },
                         alVolver = if (Gh.token(ctx).isNotEmpty()) ({ ir(PAjustes) }) else null

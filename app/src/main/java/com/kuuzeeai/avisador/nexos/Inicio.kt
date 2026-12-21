@@ -11,7 +11,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -92,7 +101,10 @@ private fun leerTel(): Tel {
 
 private fun leerGh(c: Context): GhInfo {
     val u = JSONObject(Gh.get(c, "/user"))
-    val lista = runCatching { com.kuuzeeai.avisador.parseRepos(com.kuuzeeai.avisador.Core.repos(Gh.token(c))) }.getOrDefault(emptyList())
+    val lista = runCatching {
+        val s = com.kuuzeeai.avisador.Core.repos(Gh.token(c))
+        com.kuuzeeai.avisador.parseRepos(s).also { com.kuuzeeai.avisador.UltimosRepos.guardar(c, s) }
+    }.getOrDefault(emptyList())
     val con = lista.filter { it.st.isNotBlank() }
     val recientes = con.sortedByDescending { it.creado }.take(4).map {
         Compi(it.n.substringAfter('/'), Gh.label(it.st, it.co, false) + " · " + Gh.ago(it.creado), if (it.st != "completed") 0 else if (it.co == "success") 1 else -1, it.creado)
@@ -156,6 +168,35 @@ private fun giro(ms: Int, reversa: Boolean = false): Float {
     return t.animateFloat(if (reversa) 360f else 0f, if (reversa) 0f else 360f, infiniteRepeatable(tween(ms, easing = LinearEasing)), label = "g").value
 }
 
+private val rodar = ScrollState(0)
+
+/** Se inclina y sigue al dedo, como la tarjeta de perfil. Si la pantalla tiene scroll, el arrastre empieza de lado. */
+private fun Modifier.movible(): Modifier = composed {
+    val scope = rememberCoroutineScope()
+    val d = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    pointerInput(Unit) {
+        awaitEachGesture {
+            val abajo = awaitFirstDown(requireUnconsumed = false)
+            val inicio = if (rodar.maxValue == 0) awaitTouchSlopOrCancellation(abajo.id) { c, _ -> c.consume() }
+            else awaitHorizontalTouchSlopOrCancellation(abajo.id) { c, _ -> c.consume() }
+            if (inicio != null) {
+                drag(inicio.id) { c ->
+                    val paso = c.positionChange()
+                    c.consume()
+                    scope.launch { d.snapTo(d.value + paso) }
+                }
+                scope.launch { d.animateTo(Offset.Zero, spring(0.4f, Spring.StiffnessLow)) }
+            }
+        }
+    }.graphicsLayer {
+        cameraDistance = 14f * density
+        rotationY = (d.value.x * 0.15f).coerceIn(-35f, 35f)
+        rotationX = (-d.value.y * 0.15f).coerceIn(-35f, 35f)
+        translationX = d.value.x * 0.25f
+        translationY = d.value.y * 0.25f
+    }
+}
+
 /** Tarjeta con forma grande, mancha decorativa que gira despacio y rebote al tocar. */
 @Composable
 private fun Panel(
@@ -174,7 +215,7 @@ private fun Panel(
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = contenido)
         }
     }
-    val m = modifier.pulsa(src)
+    val m = modifier.movible().pulsa(src)
     val f = RoundedCornerShape(40.dp)
     if (onClick != null) Surface(onClick, m, shape = f, color = color, contentColor = sobre, interactionSource = src, content = cuerpo)
     else Surface(m, shape = f, color = color, contentColor = sobre, content = cuerpo)
@@ -237,7 +278,7 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit, alCorrida: (String, Long) -
     val clover = MaterialShapes.Clover4Leaf.toShape()
 
     Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rodar)
             .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

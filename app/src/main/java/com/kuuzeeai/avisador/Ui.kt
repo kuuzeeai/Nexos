@@ -117,6 +117,13 @@ fun parseRepos(s: String): List<Repo> {
     }.sortedByDescending { maxOf(it.creado, it.pushed) }
 }
 
+/** Última lista de repos guardada, para pintar Actions al instante. */
+object UltimosRepos {
+    fun leer(c: android.content.Context): List<Repo>? =
+        runCatching { c.getSharedPreferences("repos", 0).getString("l", null)?.let { parseRepos(it) } }.getOrNull()
+    fun guardar(c: android.content.Context, s: String?) = c.getSharedPreferences("repos", 0).edit().putString("l", s).apply()
+}
+
 @Composable
 fun AvTheme(content: @Composable () -> Unit) {
     val ctx = LocalContext.current
@@ -289,7 +296,7 @@ private fun CuadroRepo(r: Repo, i: Int, ancho: Boolean, estado: Int, instalando:
             else -> MaterialShapes.Sunny
         }
     }.toShape()
-    val alto = if (ancho) 136.dp else 180.dp
+    val alto = if (ancho) 172.dp else 216.dp
     val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co, corto = true)} · ${Gh.ago(r.creado)}") +
         "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")
     Surface(shape = RoundedCornerShape(40.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(40.dp)).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
@@ -318,7 +325,7 @@ private fun CuadroRepo(r: Repo, i: Int, ancho: Boolean, estado: Int, instalando:
             Box(Modifier.align(Alignment.BottomEnd).offset(x = 56.dp, y = 56.dp).size(190.dp).background(tinta.copy(alpha = 0.08f), blob))
             val texto: @Composable () -> Unit = {
                 Text(r.n.substringAfter('/'), style = MaterialTheme.typography.titleLargeEmphasized, color = tinta, maxLines = if (ancho) 1 else 2, overflow = TextOverflow.Ellipsis)
-                Text(sub, style = MaterialTheme.typography.bodySmall, color = tinta.copy(alpha = 0.75f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = tinta.copy(alpha = 0.75f), maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             if (ancho) Row(Modifier.fillMaxSize().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Insignia(r.st, r.co, 52.dp)
@@ -359,7 +366,7 @@ fun Repos(
                     if (error != null) item(span = { GridItemSpan(maxLineSpan) }) { Aviso(error, alRefrescar) }
                     if (repos != null) {
                         val lista = repos
-                        fun ancha(i: Int) = i % 3 == 0 || (i == lista.lastIndex && i % 3 == 1)
+                        fun ancha(i: Int) = i % 8 == 0 || i % 8 == 3 || (i == lista.lastIndex && i % 8 in listOf(1, 4, 6))
                         items(count = lista.size, key = { lista[it].n }, span = { GridItemSpan(if (ancha(it)) maxLineSpan else 1) }) { i ->
                             val r = lista[i]
                             val acc = AccRepo(

@@ -94,3 +94,6 @@ Inicio: sin título/saludo, perfil pegado arriba; tarjeta "Teléfono conectado" 
 ## Hecho (21 dic, 5)
 Inicio sin flechas ni puntos; burbuja Actions en primaryContainer; "Compilando ahora" abre esa ejecución; volver desde Ajustes/ejecución abierta desde Inicio regresa a Inicio (volverInicio en MainActivity); botón de limpiar APK en Inicio y Actions; barra de selección de Archivos fija arriba; repos en burbujas como Inicio (ancha + 2). Batería es la del Samsung (SSH): requiere app Termux:API + pkg termux-api. Sin probar.
 Batería del Samsung quitada de Inicio (no se quiere depender de Termux:API). Pendiente para después: burbuja "Notas del proyecto" (NOTAS.md de cada uno) en Inicio.
+
+## Hecho (21 dic, 6)
+Repos se guardan (UltimosRepos) y Actions abre sin cargar; repos más altos con patrón grande, 1 fila de 2, grande, 2 filas de 2; tarjetas de Inicio se arrastran como la de perfil (movible en Inicio.kt). Sin probar.
