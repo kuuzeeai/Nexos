@@ -52,7 +52,7 @@ import java.net.URL
 import java.util.Calendar
 
 private data class Tel(
-    val modelo: String, val android: String, val bateria: Int, val cargando: Boolean,
+    val modelo: String, val android: String,
     val usado: Long, val total: Long, val ramUsada: Long, val ramTotal: Long, val encendido: Long,
 )
 
@@ -72,9 +72,6 @@ private object InicioCache { var gh: GhInfo? = null; var avatar: ImageBitmap? = 
 /** Datos del teléfono al que está conectada la terminal (por SSH), no de este. */
 private val GUION = """
 echo "M:§(getprop ro.product.manufacturer)|§(getprop ro.product.model)|§(getprop ro.build.version.release)"
-b=§(cat /sys/class/power_supply/battery/capacity 2>/dev/null); s=§(cat /sys/class/power_supply/battery/status 2>/dev/null)
-if [ -z "§b" ]; then j=§(timeout 5 termux-battery-status 2>/dev/null); b=§(echo "§j" | grep -o '"percentage": *[0-9]*' | grep -o '[0-9]*§'); s=§(echo "§j" | grep -o '"status": *"[A-Za-z_]*"' | cut -d'"' -f4); fi
-echo "B:§b|§s"
 echo "D:§(df -k ~ | tail -1 | tr -s ' ' | cut -d' ' -f2,3)"
 echo "R:§(awk '/MemTotal/{t=§2}/MemAvailable/{a=§2}END{print t" "a}' /proc/meminfo)"
 echo "U:§(cut -d' ' -f1 /proc/uptime)"
@@ -83,13 +80,11 @@ echo "U:§(cut -d' ' -f1 /proc/uptime)"
 private fun leerTel(): Tel {
     val m = Native.exec(GUION).lines().filter { it.length > 2 && it[1] == ':' }.associate { it[0] to it.substring(2) }
     val (fab, mod, ver) = (m['M'] ?: "||").split('|').let { Triple(it.getOrElse(0) { "" }, it.getOrElse(1) { "" }, it.getOrElse(2) { "" }) }
-    val bat = (m['B'] ?: "|").split('|')
     val d = (m['D'] ?: "0 0").trim().split(' ').map { it.toLongOrNull() ?: 0L }
     val r = (m['R'] ?: "0 0").trim().split(' ').map { it.toLongOrNull() ?: 0L }
     val total = r.getOrElse(0) { 0L } * 1024
     return Tel(
         "${fab.replaceFirstChar { it.uppercase() }} $mod".trim().ifEmpty { "Teléfono" }, if (ver.isEmpty()) "Android" else "Android $ver",
-        bat.getOrElse(0) { "" }.trim().toIntOrNull() ?: -1, bat.getOrElse(1) { "" }.trim().uppercase().let { it == "CHARGING" || it == "FULL" },
         d.getOrElse(1) { 0L } * 1024, d.getOrElse(0) { 0L } * 1024,
         total - r.getOrElse(1) { 0L } * 1024, total, (m['U'] ?: "0").trim().substringBefore('.').toLongOrNull() ?: 0L,
     )
@@ -317,16 +312,6 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit, alCorrida: (String, Long) -
                     progress = { pu }, modifier = Modifier.fillMaxWidth(),
                     color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
                 )
-                if (t.bateria < 0) Text("Batería · falta la app Termux:API", style = MaterialTheme.typography.labelLarge)
-                if (t.bateria >= 0) {
-                    Spacer(Modifier.height(4.dp))
-                    Text("Batería · ${t.bateria}%" + if (t.cargando) " · cargando" else "", style = MaterialTheme.typography.labelLarge)
-                    val pb = animado(t.bateria / 100f)
-                    LinearWavyProgressIndicator(
-                        progress = { pb }, modifier = Modifier.fillMaxWidth(),
-                        color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
-                    )
-                }
                 Spacer(Modifier.height(4.dp))
                 Text("RAM · ${Formatter.formatShortFileSize(ctx, t.ramUsada)} de ${Formatter.formatShortFileSize(ctx, t.ramTotal)}", style = MaterialTheme.typography.labelLarge)
                 val pr = animado(t.ramUsada.toFloat() / t.ramTotal.coerceAtLeast(1))
