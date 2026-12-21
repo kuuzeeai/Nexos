@@ -92,7 +92,6 @@ fun Mosaico(burbujas: List<Burbuja>) {
     val sitios = remember { mutableStateMapOf<String, Rect>() }
     val visibles = orden.filter { a -> burbujas.any { it.id == a.id } }
     val hay by rememberUpdatedState(visibles.map { it.id })
-    var paleta by remember { mutableStateOf<String?>(null) }
     val anchoRef = remember { IntArray(1) }
     fun cambiar(n: Ajuste) { orden = orden.map { if (it.id == n.id) n else it }; guardar(ctx, orden) }
 
@@ -145,15 +144,22 @@ fun Mosaico(burbujas: List<Burbuja>) {
                     Box(Modifier.fillMaxSize()) {
                         Cara(b, a)
                         if (editar == a.id && arrastrada == null) {
-                            val p = MaterialTheme.colorScheme.primary
-                            Box(Modifier.fillMaxSize().border(2.dp, p, RoundedCornerShape(40.dp)))
+                            val tinta = colores(a.color).second
+                            Box(Modifier.fillMaxSize().border(1.5.dp, tinta.copy(alpha = 0.35f), RoundedCornerShape(40.dp)))
+                            if (!LocalNeu.current) Row(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 12.dp)) {
+                                repeat(6) { i ->
+                                    val (cf, ct) = colores(i)
+                                    Box(
+                                        Modifier.size(22.dp).pointerInput(a.id, i) { detectTapGestures(onTap = { cambiar(actual.copy(color = i)) }) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (actual.color == i) Box(Modifier.size(20.dp).border(1.5.dp, ct, CircleShape))
+                                        Box(Modifier.size(13.dp).background(cf, CircleShape).border(1.dp, ct.copy(alpha = 0.35f), CircleShape))
+                                    }
+                                }
+                            }
                             Box(
-                                Modifier.align(Alignment.TopEnd).padding(12.dp).size(40.dp).background(p, CircleShape)
-                                    .pointerInput(a.id) { detectTapGestures(onTap = { paleta = a.id }) },
-                                contentAlignment = Alignment.Center,
-                            ) { Text("🎨") }
-                            Box(
-                                Modifier.align(Alignment.BottomEnd).padding(12.dp).size(44.dp).background(p, CircleShape)
+                                Modifier.align(Alignment.BottomEnd).size(52.dp)
                                     .pointerInput(a.id) {
                                         var w0 = 0f; var h0 = 0f; var dx = 0f; var dy = 0f
                                         detectDragGestures(
@@ -172,13 +178,13 @@ fun Mosaico(burbujas: List<Burbuja>) {
                                             }
                                         }
                                     },
-                                contentAlignment = Alignment.Center,
+                                contentAlignment = Alignment.BottomEnd,
                             ) {
-                                val c = MaterialTheme.colorScheme.onPrimary
-                                androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
-                                    val w = 3.dp.toPx()
-                                    drawLine(c, Offset(size.width, 0f), Offset(size.width, size.height), strokeWidth = w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                                    drawLine(c, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                                androidx.compose.foundation.Canvas(Modifier.padding(end = 18.dp, bottom = 18.dp).size(13.dp)) {
+                                    val w = 2.dp.toPx()
+                                    val cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                    drawLine(tinta.copy(alpha = 0.6f), Offset(size.width, 0f), Offset(size.width, size.height), strokeWidth = w, cap = cap)
+                                    drawLine(tinta.copy(alpha = 0.6f), Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = w, cap = cap)
                                 }
                             }
                         }
@@ -201,26 +207,6 @@ fun Mosaico(burbujas: List<Burbuja>) {
             puesto
         }
         layout(ancho, y + fila) { puestos.forEach { (p, px, py) -> p.place(px, py) } }
-    }
-
-    val e = orden.firstOrNull { it.id == paleta }
-    if (e != null) {
-        AlertDialog(
-            onDismissRequest = { paleta = null }, shape = RoundedCornerShape(36.dp),
-            title = { Text("Color") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        repeat(6) { i ->
-                            Surface({ cambiar(e.copy(color = i)) }, Modifier.size(36.dp), shape = CircleShape, color = colores(i).first) {
-                                if (e.color == i) Box(contentAlignment = Alignment.Center) { Text("✓", color = colores(i).second) }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton({ paleta = null }) { Text("Listo") } },
-        )
     }
 }
 

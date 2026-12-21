@@ -94,6 +94,9 @@ private fun Shortcut(label: String, icon: ImageVector, tone: Tone, modifier: Mod
 }
 
 
+/** Abre la primera carpeta que exista de la lista y cae en la subcarpeta con el archivo más reciente (así no se ven solo carpetas). */
+private const val BUSCAR = "for d in @@; do [ -d \"\$d\" ] && break; d=; done; [ -n \"\$d\" ] || exit 0; f=\$(find \"\$d\" -type f -not -path '*/.*' -printf '%T@ %h\\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-); echo \"\${f:-\$d}\""
+
 private fun q(s: String) = "'" + s.replace("'", "'\\''") + "'"
 
 /** Texto corto (nombre nuevo / carpeta nueva). */
@@ -307,6 +310,18 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
     val root = path == "/storage/emulated/0" || path.endsWith("storage/shared")
     fun up() = onPath(path.substringBeforeLast('/', "").ifEmpty { "/" })
     fun go(folder: String) = onPath("${path.trimEnd('/')}/$folder")
+    fun atajo(vararg carpetas: String) {
+        val base = path.trimEnd('/')
+        scope.launch {
+            busy = true
+            val r = withContext(Dispatchers.IO) {
+                runCatching { Native.exec(BUSCAR.replace("@@", carpetas.joinToString(" ") { q("$base/$it") })) }
+            }
+            busy = false
+            val destino = r.getOrNull().orEmpty().lines().map { it.trim() }.lastOrNull { it.startsWith("/") }
+            if (destino != null) onPath(destino) else message = "No encontré esa carpeta en este teléfono"
+        }
+    }
     BackHandler(enabled = sel.isNotEmpty()) { sel = emptySet() }
     BackHandler(enabled = sel.isEmpty() && !root && path != "/") { up() }
     val folderShape = MaterialShapes.Cookie9Sided.toShape()
@@ -338,11 +353,11 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                 Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Shortcut("Descargas", Icons.Filled.Download, Blue, Modifier.weight(1f)) { go("Download") }
-                        Shortcut("Cámara", Icons.Filled.PhotoCamera, Sand, Modifier.weight(1f)) { go("DCIM") }
+                        Shortcut("Cámara", Icons.Filled.PhotoCamera, Sand, Modifier.weight(1f)) { atajo("DCIM/Camera", "DCIM", "Pictures/Camera", "Pictures") }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Shortcut("Música", Icons.Filled.MusicNote, Purple, Modifier.weight(1f)) { go("Music") }
-                        Shortcut("Imágenes", Icons.Filled.Image, Cyan, Modifier.weight(1f)) { go("Pictures") }
+                        Shortcut("Música", Icons.Filled.MusicNote, Purple, Modifier.weight(1f)) { atajo("Music") }
+                        Shortcut("Imágenes", Icons.Filled.Image, Cyan, Modifier.weight(1f)) { atajo("Pictures", "DCIM") }
                     }
                 }
             }
