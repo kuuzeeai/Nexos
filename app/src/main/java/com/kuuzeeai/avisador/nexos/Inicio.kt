@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kuuzeeai.avisador.Gh
+import com.kuuzeeai.avisador.TarjetaCuenta
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -60,7 +61,7 @@ private data class Compi(val repo: String, val estado: String, val ok: Int, val 
 private data class GhInfo(
     val usuario: String, val nombre: String, val bio: String, val avatar: String,
     val repos: Int, val seguidores: Int, val siguiendo: Int,
-    val recientes: List<Compi>, val enCurso: Int, val fallos: Int,
+    val recientes: List<Compi>, val enCurso: Int, val fallos: Int, val compilando: List<String>,
 )
 
 private object InicioCache { var gh: GhInfo? = null; var avatar: ImageBitmap? = null; var tel: Tel? = null }
@@ -103,6 +104,7 @@ private fun leerGh(c: Context): GhInfo {
         u.optString("avatar_url"), lista.size.takeIf { it > 0 } ?: (u.optInt("public_repos") + u.optInt("owned_private_repos")),
         u.optInt("followers"), u.optInt("following"), recientes,
         con.count { it.st != "completed" }, con.count { it.st == "completed" && it.co !in listOf("success", "skipped", "cancelled", "neutral") },
+        con.filter { it.st != "completed" }.map { it.n.substringAfter('/') },
     )
 }
 
@@ -193,12 +195,11 @@ private fun tiempo(seg: Long): String = when {
 }
 
 @Composable
-fun Inicio(ir: (Int) -> Unit) {
+fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
     val ctx = LocalContext.current
     val c = MaterialTheme.colorScheme
     var tel by remember { mutableStateOf(InicioCache.tel) }
     var gh by remember { mutableStateOf(InicioCache.gh) }
-    var avatar by remember { mutableStateOf(InicioCache.avatar) }
     LaunchedEffect(Sesion.conectado) {
         if (!Sesion.conectado) { tel = null; return@LaunchedEffect }
         while (true) {
@@ -212,15 +213,11 @@ fun Inicio(ir: (Int) -> Unit) {
             val g = withContext(Dispatchers.IO) { runCatching { leerGh(ctx) }.getOrNull() }
             if (g != null) {
                 gh = g; InicioCache.gh = g
-                if (avatar == null && g.avatar.isNotEmpty()) {
-                    avatar = withContext(Dispatchers.IO) { bajarAvatar(g.avatar) }; InicioCache.avatar = avatar
-                }
             }
             delay(30000)
         }
     }
     val prefs = remember { ctx.getSharedPreferences("nexos", Context.MODE_PRIVATE) }
-    val sunny = MaterialShapes.Sunny.toShape()
     val cookie12 = MaterialShapes.Cookie12Sided.toShape()
     val cookie9 = MaterialShapes.Cookie9Sided.toShape()
     val cookie6 = MaterialShapes.Cookie6Sided.toShape()
@@ -231,37 +228,8 @@ fun Inicio(ir: (Int) -> Unit) {
             .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // ---- Perfil ----
-        Panel(c.primaryContainer, c.onPrimaryContainer, sunny, Modifier.fillMaxWidth().aparece(0), Alignment.TopEnd, { ir(1) }) {
-            val g = gh
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                val vuelta = giro(18000)
-                Box(Modifier.size(108.dp), Alignment.Center) {
-                    Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = vuelta }.background(c.primary.copy(alpha = 0.85f), sunny))
-                    val img = avatar
-                    if (img != null) Image(img, null, Modifier.size(86.dp).clip(cookie12), contentScale = ContentScale.Crop)
-                    else Box(Modifier.size(86.dp).background(c.primaryContainer, cookie12), Alignment.Center) {
-                        Text((g?.usuario?.firstOrNull() ?: 'N').uppercase(), style = MaterialTheme.typography.displaySmallEmphasized)
-                    }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (g == null) {
-                        Text("Conectando con GitHub…", style = MaterialTheme.typography.titleLarge)
-                        LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
-                    } else {
-                        Text(g.nombre.ifEmpty { g.usuario }, style = MaterialTheme.typography.headlineMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("@${g.usuario}", style = MaterialTheme.typography.titleMedium)
-                        if (g.bio.isNotEmpty()) Text(g.bio, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-            if (g != null) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val f = c.onPrimaryContainer.copy(alpha = 0.10f)
-                Pildora(g.repos, "repos", f, c.onPrimaryContainer, Modifier.weight(1f))
-                Pildora(g.seguidores, "seguidores", f, c.onPrimaryContainer, Modifier.weight(1f))
-                Pildora(g.siguiendo, "siguiendo", f, c.onPrimaryContainer, Modifier.weight(1f))
-            }
-        }
+        // ---- Tarjeta de cuenta (la misma de Actions) ----
+        TarjetaCuenta(gh?.repos ?: 0, gh?.compilando.orEmpty(), alAjustes)
 
         // ---- Teléfono conectado (el de la terminal) ----
         Panel(c.secondaryContainer, c.onSecondaryContainer, cookie9, Modifier.fillMaxWidth().aparece(1), onClick = if (Sesion.conectado) null else ({ ir(3) })) {

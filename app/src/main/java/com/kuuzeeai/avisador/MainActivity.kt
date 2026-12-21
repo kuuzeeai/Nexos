@@ -363,7 +363,7 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                     }
                     2 -> Box(Modifier.fillMaxSize().systemBarsPadding()) { FilesScreen(ruta) { ruta = it } }
                     1 -> Raiz(nav, reanudado, ir)
-                    else -> Inicio { Sesion.tab = it }
+                    else -> Inicio({ Sesion.tab = it }) { Sesion.tab = 1; ir(PAjustes) }
                 }
             }
         }
