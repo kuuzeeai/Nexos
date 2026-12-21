@@ -6,6 +6,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -123,4 +124,35 @@ internal fun NFabX(onClick: () -> Unit, icon: @Composable () -> Unit, text: @Com
         containerColor = NEU_FONDO, contentColor = MaterialTheme.colorScheme.primary,
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 0.dp, pressedElevation = 0.dp)
     ) else ExtendedFloatingActionButton(onClick = onClick, modifier = modifier, icon = icon, text = text)
+}
+
+/** Relieve hundido (campos de texto): sombra oscura adentro arriba-izquierda y clara abajo-derecha. */
+internal fun Modifier.neuH(forma: Shape): Modifier = composed {
+    if (!LocalNeu.current) Modifier else Modifier.drawWithContent {
+        drawContent()
+        val o = forma.createOutline(size, layoutDirection, this)
+        val p = when (o) {
+            is Outline.Generic -> o.path
+            is Outline.Rounded -> Path().apply { addRoundRect(o.roundRect) }
+            is Outline.Rectangle -> Path().apply { addRect(o.rect) }
+        }.asAndroidPath()
+        val d = 3.dp.toPx()
+        val m = d * 8f
+        val marco = android.graphics.Path().apply {
+            fillType = android.graphics.Path.FillType.EVEN_ODD
+            addRect(-m, -m, size.width + m, size.height + m, android.graphics.Path.Direction.CW)
+            addPath(p)
+        }
+        val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            maskFilter = BlurMaskFilter(d * 1.6f, BlurMaskFilter.Blur.NORMAL)
+        }
+        drawIntoCanvas { c ->
+            val n = c.nativeCanvas
+            n.save(); n.clipPath(p)
+            n.save(); n.translate(d, d); pintura.color = 0x99A9B3C8.toInt(); n.drawPath(marco, pintura); n.restore()
+            n.save(); n.translate(-d, -d); pintura.color = 0xFFFFFFFF.toInt(); n.drawPath(marco, pintura); n.restore()
+            n.restore()
+        }
+    }
 }

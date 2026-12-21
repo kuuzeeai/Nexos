@@ -173,7 +173,7 @@ private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo, alIa
     Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
     val mt = motivo
     androidx.compose.animation.AnimatedVisibility(visible = mt != null) {
-        Surface(shape = RoundedCornerShape(24.dp), color = c.inverseSurface, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(24.dp), color = c.inverseSurface, modifier = Modifier.fillMaxWidth().neu(RoundedCornerShape(24.dp))) {
             Column(Modifier.padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 6.dp)) {
                 Text(mt.orEmpty(), color = c.inverseOnSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -186,7 +186,7 @@ private fun TarjetaFallo(repo: String, run: Long, titulo: String, f: Fallo, alIa
             }
         }
     }
-    Surface(shape = RoundedCornerShape(28.dp), color = c.errorContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(28.dp), color = c.errorContainer, modifier = Modifier.fillMaxWidth().neu(RoundedCornerShape(28.dp))) {
         Column(Modifier.padding(20.dp)) {
             Text("Dónde falló", style = MaterialTheme.typography.titleMediumEmphasized, color = c.onErrorContainer)
             Text(f.paso, style = MaterialTheme.typography.bodySmall, color = c.onErrorContainer.copy(alpha = 0.8f))

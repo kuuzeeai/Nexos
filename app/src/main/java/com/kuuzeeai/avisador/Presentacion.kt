@@ -117,7 +117,7 @@ private fun Pagina(icono: Int, forma: Shape, titulo: String, texto: String, cont
 private fun Permiso(listo: Boolean, boton: String, alPedir: () -> Unit) {
     val c = MaterialTheme.colorScheme
     if (listo) {
-        Surface(shape = RoundedCornerShape(28.dp), color = c.tertiaryContainer, modifier = Modifier.aparece(3)) {
+        Surface(shape = RoundedCornerShape(28.dp), color = c.tertiaryContainer, modifier = Modifier.aparece(3).neu(RoundedCornerShape(28.dp))) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_check), null, Modifier.size(22.dp), tint = c.onTertiaryContainer)
                 Text("Listo", Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleMedium, color = c.onTertiaryContainer)

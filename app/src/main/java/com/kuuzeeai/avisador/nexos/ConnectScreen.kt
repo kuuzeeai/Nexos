@@ -2,6 +2,9 @@
 
 package com.kuuzeeai.avisador.nexos
 
+import com.kuuzeeai.avisador.neu
+import com.kuuzeeai.avisador.neuH
+
 import com.kuuzeeai.avisador.NBoton as Button
 
 import android.content.Context
@@ -67,7 +70,7 @@ fun ConnectScreen(auto: Boolean, onConnected: () -> Unit) {
             Text("Nexos", style = MaterialTheme.typography.displayLarge)
             Text("Tu otro equipo, aquí.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-            Card(shape = RoundedCornerShape(32.dp), colors = CardDefaults.cardColors(containerColor = Blue.back(), contentColor = Blue.front())) {
+            Card(modifier = Modifier.neu(RoundedCornerShape(32.dp)), shape = RoundedCornerShape(32.dp), colors = CardDefaults.cardColors(containerColor = Blue.back(), contentColor = Blue.front())) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ShapeIcon(Icons.Filled.PhoneAndroid, Blue, MaterialShapes.Cookie9Sided.toShape(), 64.dp)
                     if (saved) {
@@ -75,7 +78,7 @@ fun ConnectScreen(auto: Boolean, onConnected: () -> Unit) {
                         Text("$user @ $host:$port", style = MaterialTheme.typography.bodyLarge)
                     } else {
                         Text("Nuevo equipo", style = MaterialTheme.typography.headlineSmall)
-                        val field = Modifier.fillMaxWidth()
+                        val field = Modifier.fillMaxWidth().neuH(RoundedCornerShape(20.dp))
                         val round = RoundedCornerShape(20.dp)
                         OutlinedTextField(host, { host = it.trim() }, field, shape = round, label = { Text("IP (WiFi o Tailscale)") }, singleLine = true)
                         OutlinedTextField(port, { port = it.filter(Char::isDigit) }, field, shape = round, label = { Text("Puerto") },

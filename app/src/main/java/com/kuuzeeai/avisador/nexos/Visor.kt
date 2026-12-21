@@ -1,5 +1,7 @@
 package com.kuuzeeai.avisador.nexos
 
+import com.kuuzeeai.avisador.neu
+
 import com.kuuzeeai.avisador.NBotonT as FilledTonalButton
 import com.kuuzeeai.avisador.NIcono as FilledTonalIconButton
 
@@ -207,7 +209,7 @@ fun Visor(f: File, remoto: String, alGuardar: () -> Unit, alCerrar: () -> Unit) 
                         alSoltar = { fr -> rep.vv?.seekTo((fr * rep.duracion).toInt()); rep.arrastrando = false },
                     )
                 }
-                Surface(shape = RoundedCornerShape(36.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                Surface(shape = RoundedCornerShape(36.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).neu(RoundedCornerShape(36.dp))) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         if (t == Tipo.VID) {
                             IconButton({ rep.alternar() }, Modifier.size(40.dp)) {

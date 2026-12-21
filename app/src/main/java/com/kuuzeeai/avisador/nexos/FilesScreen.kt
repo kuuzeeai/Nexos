@@ -1,5 +1,9 @@
 package com.kuuzeeai.avisador.nexos
 
+import com.kuuzeeai.avisador.neu
+import com.kuuzeeai.avisador.neuH
+import com.kuuzeeai.avisador.LocalNeu
+
 import com.kuuzeeai.avisador.NBoton as Button
 import com.kuuzeeai.avisador.NBotonT as FilledTonalButton
 import com.kuuzeeai.avisador.NIcono as FilledTonalIconButton
@@ -81,7 +85,7 @@ private fun kind(item: Item): Kind {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Shortcut(label: String, icon: ImageVector, tone: Tone, modifier: Modifier, onClick: () -> Unit) {
-    Surface(onClick, modifier.height(128.dp), shape = RoundedCornerShape(32.dp), color = tone.back(), contentColor = tone.front()) {
+    Surface(onClick, modifier.height(128.dp).neu(RoundedCornerShape(32.dp)), shape = RoundedCornerShape(32.dp), color = tone.back(), contentColor = tone.front()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
             ShapeIcon(icon, tone, MaterialShapes.Clover4Leaf.toShape())
             Text(label, style = MaterialTheme.typography.titleLarge, maxLines = 1)
@@ -100,7 +104,7 @@ private fun Pregunta(titulo: String, inicial: String, ok: String, onOk: (String)
         shape = RoundedCornerShape(36.dp), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         onDismissRequest = onCerrar,
         title = { Text(titulo) },
-        text = { OutlinedTextField(t, { t = it }, singleLine = true, shape = RoundedCornerShape(20.dp)) },
+        text = { OutlinedTextField(t, { t = it }, Modifier.neuH(RoundedCornerShape(20.dp)), singleLine = true, shape = RoundedCornerShape(20.dp)) },
         confirmButton = { TextButton({ if (t.isNotBlank()) onOk(t.trim().replace('/', '_')) }) { Text(ok) } },
         dismissButton = { TextButton(onCerrar) { Text("Cancelar") } },
     )
@@ -349,7 +353,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                 val marcado = item.name in sel
                 val crece by animateFloatAsState(if (marcado) 1.04f else 1f, spring(0.55f, 450f), label = "crece")
                 Surface(
-                    modifier = (if (i < 9) Modifier.aparece(i) else Modifier).fillMaxWidth().graphicsLayer { scaleX = crece; scaleY = crece }.combinedClickable(
+                    modifier = (if (i < 9) Modifier.aparece(i) else Modifier).fillMaxWidth().neu(RoundedCornerShape(top, top, end, end)).graphicsLayer { scaleX = crece; scaleY = crece }.combinedClickable(
                         enabled = !busy,
                         onLongClick = { sel = if (marcado) sel - item.name else sel + item.name },
                         onClick = {
@@ -382,7 +386,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
             enter = androidx.compose.animation.slideInVertically { -it } + androidx.compose.animation.fadeIn(),
             exit = androidx.compose.animation.slideOutVertically { -it } + androidx.compose.animation.fadeOut(),
         ) {
-                        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, shadowElevation = 8.dp) {
+                        Surface(Modifier.neu(RoundedCornerShape(28.dp)), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer, shadowElevation = if (LocalNeu.current) 0.dp else 8.dp) {
                             Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 IconButton({ sel = emptySet() }) { Icon(Icons.Filled.Close, "Cancelar") }
                                 Text("${sel.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

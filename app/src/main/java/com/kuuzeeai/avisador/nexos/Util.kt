@@ -2,6 +2,9 @@
 
 package com.kuuzeeai.avisador.nexos
 
+import com.kuuzeeai.avisador.LocalNeu
+import com.kuuzeeai.avisador.NEU_FONDO
+
 import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -33,7 +36,7 @@ import androidx.compose.ui.unit.dp
 
 /** Par de colores pastel (fondo, contenido) que se invierte en tema oscuro (según el tema de Actions). */
 data class Tone(private val light: Long, private val strong: Long) {
-    @Composable fun back() = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(strong) else Color(light)
+    @Composable fun back() = if (LocalNeu.current) NEU_FONDO else if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(strong) else Color(light)
     @Composable fun front() = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(light) else Color(strong)
 }
 

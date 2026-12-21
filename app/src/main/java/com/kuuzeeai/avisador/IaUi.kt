@@ -46,7 +46,7 @@ fun PantallaIa(alVolver: () -> Unit, alProveedor: (String) -> Unit) {
             Provs.lista.forEachIndexed { i, p ->
                 val conectado = Ia.conectado(ctx, p)
                 Entrada(i) {
-                    Surface(onClick = { alProveedor(p.id) }, shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+                    Surface(onClick = { alProveedor(p.id) }, shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().neu(RoundedCornerShape(28.dp))) {
                         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(48.dp).background(if (conectado) c.primaryContainer else c.surfaceContainerHighest, MaterialShapes.Cookie6Sided.toShape()), Alignment.Center) {
                                 Icon(painterResource(R.drawable.ic_ia), null, tint = if (conectado) c.onPrimaryContainer else c.onSurfaceVariant, modifier = Modifier.size(22.dp))
@@ -109,7 +109,7 @@ fun PantallaProveedor(id: String, alVolver: () -> Unit) {
         ) {
             if (p.propio) {
                 Text("Dirección", style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.padding(start = 8.dp))
-                OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(20.dp),
+                OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth().neuH(RoundedCornerShape(20.dp)), singleLine = true, shape = RoundedCornerShape(20.dp),
                     placeholder = { Text("http://192.168.1.5:11434/v1") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
                 Text("Ollama: …:11434/v1 · LM Studio: …:1234/v1", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
                 FilledTonalButton(enabled = url.isNotBlank() && url.trim() != Ia.urlPropio(ctx), onClick = {
@@ -117,7 +117,7 @@ fun PantallaProveedor(id: String, alVolver: () -> Unit) {
                 }) { Text("Guardar dirección") }
             }
             Text(if (p.propio) "Clave (opcional)" else "Clave API", style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.padding(start = 8.dp, top = 6.dp))
-            OutlinedTextField(texto, { texto = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(20.dp),
+            OutlinedTextField(texto, { texto = it }, Modifier.fillMaxWidth().neuH(RoundedCornerShape(20.dp)), singleLine = true, shape = RoundedCornerShape(20.dp),
                 placeholder = { Text(if (hayClave) "Reemplazar clave" else "Pega tu clave") },
                 visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -134,7 +134,7 @@ fun PantallaProveedor(id: String, alVolver: () -> Unit) {
                     Text("Modelos", style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.weight(1f))
                     TextButton(enabled = !cargando, onClick = cargar) { Text(if (cargando) "Cargando…" else "Actualizar") }
                 }
-                if (modelos.size > 8) OutlinedTextField(busqueda, { busqueda = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(20.dp), placeholder = { Text("Buscar modelo") })
+                if (modelos.size > 8) OutlinedTextField(busqueda, { busqueda = it }, Modifier.fillMaxWidth().neuH(RoundedCornerShape(20.dp)), singleLine = true, shape = RoundedCornerShape(20.dp), placeholder = { Text("Buscar modelo") })
                 val lista = modelos.filter { busqueda.isBlank() || it.contains(busqueda.trim(), ignoreCase = true) }
                 if (lista.isEmpty()) Text(if (modelos.isEmpty()) "Sin modelos todavía. Toca «Actualizar» o agrégalo a mano." else "Ninguno coincide.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
                 for (m in lista.take(60)) {
@@ -142,7 +142,7 @@ fun PantallaProveedor(id: String, alVolver: () -> Unit) {
                     val sel = activo == ref
                     Surface(
                         onClick = { Ia.fijarActivo(ctx, ref); activo = ref }, shape = RoundedCornerShape(24.dp),
-                        color = if (sel) c.primaryContainer else c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()
+                        color = if (sel) c.primaryContainer else c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().neu(RoundedCornerShape(24.dp))
                     ) {
                         Row(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(m, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (sel) c.onPrimaryContainer else c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -152,7 +152,7 @@ fun PantallaProveedor(id: String, alVolver: () -> Unit) {
                 }
                 if (lista.size > 60) Text("Hay ${lista.size} modelos; busca para ver los demás.", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
                 Text("Agregar a mano", style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.padding(start = 8.dp, top = 10.dp))
-                OutlinedTextField(aMano, { aMano = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(20.dp), placeholder = { Text("nombre-del-modelo") })
+                OutlinedTextField(aMano, { aMano = it }, Modifier.fillMaxWidth().neuH(RoundedCornerShape(20.dp)), singleLine = true, shape = RoundedCornerShape(20.dp), placeholder = { Text("nombre-del-modelo") })
                 FilledTonalButton(enabled = aMano.isNotBlank(), onClick = {
                     val m = aMano.trim(); modelos = (listOf(m) + modelos).distinct(); Ia.guardarModelos(ctx, p.id, modelos)
                     Ia.fijarActivo(ctx, "${p.id}/$m"); activo = "${p.id}/$m"; aMano = ""

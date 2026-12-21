@@ -2,6 +2,9 @@
 
 package com.kuuzeeai.avisador.nexos
 
+import com.kuuzeeai.avisador.neu
+import com.kuuzeeai.avisador.neuH
+
 import com.kuuzeeai.avisador.NIcono as FilledTonalIconButton
 import com.kuuzeeai.avisador.NIconoF as FilledIconButton
 import com.kuuzeeai.avisador.NFab as FloatingActionButton
@@ -79,7 +82,7 @@ fun PantallaNotas() {
             item {
                 Text("Notas", Modifier.padding(start = 10.dp, bottom = 14.dp), style = MaterialTheme.typography.displayMedium)
                 TextField(
-                    buscar, { buscar = it }, Modifier.fillMaxWidth(), singleLine = true, shape = CircleShape,
+                    buscar, { buscar = it }, Modifier.fillMaxWidth().neuH(CircleShape), singleLine = true, shape = CircleShape,
                     placeholder = { Text("Buscar") }, leadingIcon = { Icon(Icons.Filled.Search, null) },
                     colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
                 )
@@ -90,7 +93,7 @@ fun PantallaNotas() {
                     1 -> c.secondaryContainer to c.onSecondaryContainer
                     else -> c.tertiaryContainer to c.onTertiaryContainer
                 }
-                Surface({ abierta = x }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(32.dp), color = fondo, contentColor = tinta) {
+                Surface({ abierta = x }, Modifier.fillMaxWidth().neu(RoundedCornerShape(32.dp)), shape = RoundedCornerShape(32.dp), color = fondo, contentColor = tinta) {
                     Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(x.titulo.ifBlank { x.texto.trim().substringBefore('\n') }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (x.titulo.isNotBlank() && x.texto.isNotBlank()) Text(x.texto.replace('\n', ' '), maxLines = 1, overflow = TextOverflow.Ellipsis)

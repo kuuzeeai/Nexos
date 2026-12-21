@@ -75,7 +75,7 @@ fun Barra(titulo: String, alVolver: (() -> Unit)? = null, acciones: @Composable 
 @Composable
 private fun FilaAjuste(titulo: String, resumen: String, icono: Int, forma: Shape, alTocar: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    Surface(onClick = alTocar, shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    Surface(onClick = alTocar, shape = RoundedCornerShape(28.dp), color = c.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().neu(RoundedCornerShape(28.dp))) {
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(52.dp).background(c.primaryContainer, forma), Alignment.Center) {
                 Icon(painterResource(icono), null, tint = c.onPrimaryContainer)
@@ -109,7 +109,7 @@ fun Ajustes(alVolver: () -> Unit, alApariencia: () -> Unit, alToken: () -> Unit,
 
 @Composable
 internal fun Seccion(titulo: String, contenido: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().neu(RoundedCornerShape(28.dp))) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(titulo, style = MaterialTheme.typography.titleMediumEmphasized)
             contenido()

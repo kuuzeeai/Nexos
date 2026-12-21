@@ -218,7 +218,7 @@ fun BotonAtras(alVolver: () -> Unit) {
 @Composable
 fun Aviso(msg: String, alReintentar: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(24.dp), color = c.errorContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(24.dp), color = c.errorContainer, modifier = Modifier.fillMaxWidth().neu(RoundedCornerShape(24.dp))) {
         Column(Modifier.padding(20.dp)) {
             Text(msg, color = c.onErrorContainer, style = MaterialTheme.typography.bodyLarge)
             TextButton(onClick = alReintentar) { Text("Reintentar") }
@@ -257,7 +257,7 @@ fun Conectar(alConectar: (String) -> Unit, alVolver: (() -> Unit)?) {
                 label = { Text("Token") }, visualTransformation = PasswordVisualTransformation(),
                 shape = RoundedCornerShape(20.dp), isError = err != null,
                 supportingText = if (e != null) { { Text(e) } } else null,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().neuH(RoundedCornerShape(20.dp))
             )
             Spacer(Modifier.height(16.dp))
             Button(
