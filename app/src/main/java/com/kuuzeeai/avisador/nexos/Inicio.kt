@@ -232,8 +232,9 @@ fun Inicio(ir: (Int) -> Unit) {
         Panel(c.primaryContainer, c.onPrimaryContainer, sunny, Modifier.fillMaxWidth().aparece(1), Alignment.TopEnd, { ir(1) }) {
             val g = gh
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                val vuelta = giro(18000)
                 Box(Modifier.size(108.dp), Alignment.Center) {
-                    Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = giro(18000) }.background(c.primary.copy(alpha = 0.85f), sunny))
+                    Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = vuelta }.background(c.primary.copy(alpha = 0.85f), sunny))
                     val img = avatar
                     if (img != null) Image(img, null, Modifier.size(86.dp).clip(cookie12), contentScale = ContentScale.Crop)
                     else Box(Modifier.size(86.dp).background(c.primaryContainer, cookie12), Alignment.Center) {
