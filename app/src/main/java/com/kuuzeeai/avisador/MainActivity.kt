@@ -36,6 +36,7 @@ import com.kuuzeeai.avisador.nexos.Native
 import com.kuuzeeai.avisador.nexos.Opciones
 import com.kuuzeeai.avisador.nexos.Sesion
 import com.kuuzeeai.avisador.nexos.Tamano
+import com.kuuzeeai.avisador.nexos.Terminales
 import com.kuuzeeai.avisador.nexos.TerminalScreen
 import com.kuuzeeai.avisador.nexos.hasSaved
 import com.kuuzeeai.avisador.nexos.reconnect
@@ -304,6 +305,7 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
         Sesion.cerrar = {
             KeepAlive.stop(ctx)
             Sesion.auto = false
+            Terminales.limpiar()
             scope.launch {
                 withContext(Dispatchers.IO) { runCatching { Native.disconnect() } }
                 Sesion.conectado = false
@@ -314,16 +316,18 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
     LaunchedEffect(Sesion.conectado) {
         if (!Sesion.conectado) return@LaunchedEffect
         KeepAlive.start(ctx)
+        Terminales.iniciar(ctx)
         while (true) {
             delay(1500)
-            val viva = withContext(Dispatchers.IO) { runCatching { Native.screen(0) }.isSuccess }
+            val viva = withContext(Dispatchers.IO) { runCatching { Native.vivo() == 1 }.getOrDefault(false) }
             if (!viva) {
                 if (!hasSaved(ctx)) {
                     KeepAlive.stop(ctx)
                     Sesion.conectado = false
                     break
                 }
-                withContext(Dispatchers.IO) { reconnect(ctx, Tamano.cols, Tamano.rows) }
+                val r = withContext(Dispatchers.IO) { reconnect(ctx, Tamano.cols, Tamano.rows) }
+                if (r.isSuccess) Terminales.iniciar(ctx)
                 delay(1500)
             }
         }

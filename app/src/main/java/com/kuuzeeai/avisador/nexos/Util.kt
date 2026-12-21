@@ -54,11 +54,11 @@ fun ShapeIcon(icon: ImageVector, tone: Tone, shape: Shape, size: Dp = 48.dp) {
 
 /** Tamaño de letra de la terminal (se cambia pellizcando o en Ajustes). */
 object Opciones {
-    var letra by mutableIntStateOf(12)
+    var letra by mutableIntStateOf(14)
         private set
 
     fun cargar(c: Context) {
-        letra = c.getSharedPreferences("nexos", Context.MODE_PRIVATE).getInt("letra", 12)
+        letra = c.getSharedPreferences("nexos", Context.MODE_PRIVATE).getInt("letra", 14)
     }
 
     fun letra(c: Context, v: Int) {

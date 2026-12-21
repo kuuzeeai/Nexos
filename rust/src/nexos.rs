@@ -1,6 +1,6 @@
 //! Núcleo de Nexos: SSH (terminal) y SFTP (archivos) expuestos a Kotlin por JNI.
 use jni::objects::{JByteArray, JClass, JString};
-use jni::sys::{jint, jstring};
+use jni::sys::{jbyteArray, jint, jstring};
 use jni::JNIEnv;
 use russh::client::{self, Msg};
 use russh::keys::{HashAlg, PublicKeyOrCertificate};
@@ -8,8 +8,8 @@ use russh::{ChannelMsg, ChannelWriteHalf, Disconnect};
 use russh_sftp::client::SftpSession;
 use std::fs::File;
 use std::os::fd::FromRawFd;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 use tokio::runtime::Runtime;
@@ -44,7 +44,14 @@ impl client::Handler for Verifier {
     }
 }
 
+/// Bytes sin procesar que llegan del servidor, para el emulador de Termux (Kotlin).
+type Raw = Arc<(Mutex<Vec<u8>>, Condvar)>;
+
+static NEXT_ID: AtomicU32 = AtomicU32::new(1);
+
 struct Shell {
+    id: u32,
+    raw: Raw,
     writer: ChannelWriteHalf<Msg>,
     term: Arc<Mutex<vt100::Parser>>,
     alive: Arc<AtomicBool>,
@@ -82,19 +89,24 @@ async fn new_shell(handle: &client::Handle<Verifier>, cols: u16, rows: u16) -> R
 
     let term = Arc::new(Mutex::new(vt100::Parser::new(rows, cols, 2000)));
     let alive = Arc::new(AtomicBool::new(true));
-    let (t, a) = (term.clone(), alive.clone());
+    let raw: Raw = Arc::new((Mutex::new(Vec::new()), Condvar::new()));
+    let (t, a, r) = (term.clone(), alive.clone(), raw.clone());
     tokio::spawn(async move {
         while let Some(msg) = reader.wait().await {
             match msg {
-                ChannelMsg::Data { data } => t.lock().unwrap().process(&data),
-                ChannelMsg::ExtendedData { data, .. } => t.lock().unwrap().process(&data),
-                ChannelMsg::Close => break,
+                ChannelMsg::Data { data } | ChannelMsg::ExtendedData { data, .. } => {
+                    t.lock().unwrap().process(&data);
+                    r.0.lock().unwrap().extend_from_slice(&data);
+                    r.1.notify_all();
+                }
+                ChannelMsg::Close | ChannelMsg::Eof => break,
                 _ => {}
             }
         }
         a.store(false, Ordering::Relaxed);
+        r.1.notify_all();
     });
-    Ok(Shell { writer, term, alive })
+    Ok(Shell { id: NEXT_ID.fetch_add(1, Ordering::Relaxed), raw, writer, term, alive })
 }
 
 async fn open(host: String, port: u16, user: String, pass: String, expected: String, cols: u16, rows: u16) -> Res<(Session, String)> {
@@ -435,4 +447,104 @@ pub extern "system" fn Java_com_kuuzeeai_avisador_nexos_Native_sessions(mut env:
         Ok(String::new())
     })();
     reply(&mut env, result)
+}
+
+// ---- Terminal de Termux (Kotlin): flujo de bytes sin procesar por shell ----
+
+fn find_shell(id: jint) -> Res<Arc<Shell>> {
+    let s = session()?;
+    let shells = s.shells.lock().unwrap();
+    shells.iter().find(|x| x.id == id as u32).cloned().ok_or_else(|| "Sin sesión".to_string())
+}
+
+/// Id del primer shell (el que se abre al conectar), o -1.
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_avisador_nexos_Native_shellFirst(_env: JNIEnv, _c: JClass) -> jint {
+    session().ok().and_then(|s| s.shells.lock().unwrap().first().map(|x| x.id as jint)).unwrap_or(-1)
+}
+
+/// Abre otro shell y devuelve su id, o -1.
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_avisador_nexos_Native_shellNew(_env: JNIEnv, _c: JClass, cols: jint, rows: jint) -> jint {
+    (|| -> Res<jint> {
+        let s = session()?;
+        let shell = rt().block_on(new_shell(&s.handle, cols as u16, rows as u16))?;
+        let id = shell.id as jint;
+        s.shells.lock().unwrap().push(Arc::new(shell));
+        Ok(id)
+    })()
+    .unwrap_or(-1)
+}
+
+/// Espera hasta `timeout_ms` y devuelve lo que llegó (vacío si nada); null si el shell se cerró.
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_avisador_nexos_Native_shellRead(env: JNIEnv, _c: JClass, id: jint, timeout_ms: jint) -> jbyteArray {
+    let shell = match find_shell(id) {
+        Ok(s) => s,
+        Err(_) => return std::ptr::null_mut(),
+    };
+    let data = {
+        let (lock, cv) = &*shell.raw;
+        let mut buf = lock.lock().unwrap();
+        if buf.is_empty() && shell.alive.load(Ordering::Relaxed) {
+            buf = cv.wait_timeout(buf, Duration::from_millis(timeout_ms.max(1) as u64)).unwrap().0;
+        }
+        if buf.is_empty() && !shell.alive.load(Ordering::Relaxed) {
+            return std::ptr::null_mut();
+        }
+        std::mem::take(&mut *buf)
+    };
+    env.byte_array_from_slice(&data).map(|a| a.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_avisador_nexos_Native_shellWrite(env: JNIEnv, _c: JClass, id: jint, data: JByteArray) -> jint {
+    (|| -> Res<jint> {
+        let bytes = env.convert_byte_array(&data).map_err(err)?;
+        let shell = find_shell(id)?;
+        rt().block_on(shell.writer.data_bytes(bytes)).map_err(err)?;
+        Ok(0)
+    })()
+    .unwrap_or(-1)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_avisador_nexos_Native_shellResize(_env: JNIEnv, _c: JClass, id: jint, cols: jint, rows: jint) -> jint {
+    (|| -> Res<jint> {
+        let s = session()?;
+        *s.size.lock().unwrap() = (cols as u16, rows as u16);
+        let shell = find_shell(id)?;
+        let _ = rt().block_on(shell.writer.window_change(cols as u32, rows as u32, 0, 0));
+        Ok(0)
+    })()
+    .unwrap_or(-1)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_avisador_nexos_Native_shellClose(_env: JNIEnv, _c: JClass, id: jint) -> jint {
+    (|| -> Res<jint> {
+        let s = session()?;
+        let old = {
+            let mut shells = s.shells.lock().unwrap();
+            let i = shells.iter().position(|x| x.id == id as u32).ok_or("Sin sesión")?;
+            shells.remove(i)
+        };
+        old.alive.store(false, Ordering::Relaxed);
+        old.raw.1.notify_all();
+        let _ = rt().block_on(old.writer.close());
+        Ok(0)
+    })()
+    .unwrap_or(-1)
+}
+
+/// 1 si hay conexión y al menos un shell abierto; 0 si no.
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_avisador_nexos_Native_vivo(_env: JNIEnv, _c: JClass) -> jint {
+    match session() {
+        Ok(s) => {
+            let shells = s.shells.lock().unwrap();
+            if shells.is_empty() || shells.iter().any(|x| x.alive.load(Ordering::Relaxed)) { 1 } else { 0 }
+        }
+        Err(_) => 0,
+    }
 }

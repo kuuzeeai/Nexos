@@ -42,6 +42,7 @@ dependencies {
     implementation("androidx.compose.material3:material3:1.5.0")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("io.github.kyant0:backdrop:2.0.2")
+    implementation(project(":terminal-view"))
     implementation("androidx.core:core:1.17.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
