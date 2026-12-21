@@ -296,7 +296,7 @@ private fun CuadroRepo(r: Repo, i: Int, ancho: Boolean, estado: Int, instalando:
             else -> MaterialShapes.Sunny
         }
     }.toShape()
-    val alto = if (ancho) 172.dp else 216.dp
+    val alto = if (ancho) 204.dp else 180.dp
     val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co, corto = true)} · ${Gh.ago(r.creado)}") +
         "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")
     Surface(shape = RoundedCornerShape(40.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(40.dp)).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
@@ -324,7 +324,7 @@ private fun CuadroRepo(r: Repo, i: Int, ancho: Boolean, estado: Int, instalando:
             }
             Box(Modifier.align(Alignment.BottomEnd).offset(x = 56.dp, y = 56.dp).size(190.dp).background(tinta.copy(alpha = 0.08f), blob))
             val texto: @Composable () -> Unit = {
-                Text(r.n.substringAfter('/'), style = MaterialTheme.typography.titleLargeEmphasized, color = tinta, maxLines = if (ancho) 1 else 2, overflow = TextOverflow.Ellipsis)
+                Text(r.n.substringAfter('/'), style = MaterialTheme.typography.titleLargeEmphasized, color = tinta, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = tinta.copy(alpha = 0.75f), maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             if (ancho) Row(Modifier.fillMaxSize().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {

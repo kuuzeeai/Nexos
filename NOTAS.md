@@ -100,3 +100,4 @@ Repos se guardan (UltimosRepos) y Actions abre sin cargar; repos más altos con 
 
 ## Hecho (21 dic, 7)
 Repo renombrado kuuzeeai/Actions -> kuuzeeai/Nexus (carpeta local sigue en ~/claude-work/Actions). Burbuja Notas en Inicio (pestaña 4, nexos/Notas.kt): lista con buscar, editor, compartir, eliminar; se guardan solo en el teléfono. Falta: carpetas, fondo, ocultar, recordatorio, deshacer. Sin probar.
+Ajuste 21 dic: burbujas anchas de repos 204dp, cuadros otra vez 180dp. Sin probar.
