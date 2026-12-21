@@ -164,7 +164,7 @@ private fun animado(v: Float): Float {
 }
 
 @Composable
-private fun giro(ms: Int, reversa: Boolean = false): Float {
+internal fun giro(ms: Int, reversa: Boolean = false): Float {
     val t = rememberInfiniteTransition(label = "giro")
     return t.animateFloat(if (reversa) 360f else 0f, if (reversa) 0f else 360f, infiniteRepeatable(tween(ms, easing = LinearEasing)), label = "g").value
 }
@@ -172,7 +172,7 @@ private fun giro(ms: Int, reversa: Boolean = false): Float {
 private val rodar = ScrollState(0)
 
 /** Se inclina y sigue al dedo, como la tarjeta de perfil. Si la pantalla tiene scroll, el arrastre empieza de lado. */
-private fun Modifier.movible(): Modifier = composed {
+internal fun Modifier.movible(): Modifier = composed {
     val scope = rememberCoroutineScope()
     val d = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     pointerInput(Unit) {
@@ -198,33 +198,9 @@ private fun Modifier.movible(): Modifier = composed {
     }
 }
 
-/** Tarjeta con forma grande, mancha decorativa que gira despacio y rebote al tocar. */
-@Composable
-private fun Panel(
-    color: Color, sobre: Color, forma: Shape, modifier: Modifier = Modifier, esquina: Alignment = Alignment.BottomEnd,
-    onClick: (() -> Unit)? = null, contenido: @Composable ColumnScope.() -> Unit,
-) {
-    val src = remember { MutableInteractionSource() }
-    val r = giro(60000, esquina == Alignment.TopEnd)
-    val mancha = lerp(color, sobre, 0.10f)
-    val cuerpo: @Composable () -> Unit = {
-        Box {
-            Box(
-                Modifier.align(esquina).offset(x = 56.dp, y = if (esquina == Alignment.BottomEnd) 56.dp else (-56).dp).size(190.dp)
-                    .graphicsLayer { rotationZ = r }.background(mancha, forma)
-            )
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = contenido)
-        }
-    }
-    val m = modifier.movible().pulsa(src)
-    val f = RoundedCornerShape(40.dp)
-    if (onClick != null) Surface(onClick, m, shape = f, color = color, contentColor = sobre, interactionSource = src, content = cuerpo)
-    else Surface(m, shape = f, color = color, contentColor = sobre, content = cuerpo)
-}
-
 /** Icono sobre una forma que respira. */
 @Composable
-private fun Insignia(icono: ImageVector, forma: Shape, fondo: Color, frente: Color, tam: Int = 56) {
+internal fun Insignia(icono: ImageVector, forma: Shape, fondo: Color, frente: Color, tam: Int = 56) {
     val t = rememberInfiniteTransition(label = "resp")
     val e by t.animateFloat(0.92f, 1.06f, infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "e")
     val r by t.animateFloat(-6f, 6f, infiniteRepeatable(tween(3600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "r")
@@ -286,95 +262,34 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit, alCorrida: (String, Long) -
         // ---- Tarjeta de cuenta (la misma de Actions) ----
         TarjetaCuenta(gh?.repos ?: 0, gh?.compilando.orEmpty(), alAjustes)
 
-        // ---- Compilación en curso (solo si hay una) ----
+        // ---- Burbujas (se reordenan y personalizan manteniendo pulsado) ----
         val ah = gh?.ahora
-        if (ah != null) Panel(c.primaryContainer, c.onPrimaryContainer, cookie12, Modifier.fillMaxWidth().aparece(4), onClick = { alCorrida(ah.full, ah.id) }) {
-            val ms by androidx.compose.runtime.produceState(System.currentTimeMillis()) { while (true) { delay(1000); value = System.currentTimeMillis() } }
-            val seg = maxOf((ms - ah.inicio) / 1000, 0L)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Insignia(Icons.Filled.PlayCircle, cookie9, c.onPrimaryContainer.copy(alpha = 0.14f), c.onPrimaryContainer, 48)
-                Column(Modifier.weight(1f)) {
-                    Text("Compilando ahora", style = MaterialTheme.typography.labelLarge)
-                    Text(ah.repo, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (ah.paso.isEmpty()) "En cola" else ah.paso, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(if (ah.total > 0) "${ah.hecho}/${ah.total}" else "—", style = MaterialTheme.typography.titleMedium)
-                    Text(if (seg < 60) "${seg}s" else "${seg / 60}m ${seg % 60}s", style = MaterialTheme.typography.labelMedium)
-                }
-            }
-            val pa = animado(ah.pct.coerceIn(0, 100) / 100f)
-            LinearWavyProgressIndicator(
-                progress = { pa }, modifier = Modifier.fillMaxWidth(),
-                color = c.primary, trackColor = c.onPrimaryContainer.copy(alpha = 0.12f),
-            )
-        }
-
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            // ---- Actions (compilaciones) ----
-            Panel(c.primaryContainer, c.onPrimaryContainer, cookie12, Modifier.weight(1f).fillMaxHeight().aparece(1), Alignment.TopEnd, { ir(1) }) {
-                val g = gh
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Insignia(Icons.Filled.PlayCircle, cookie9, c.onPrimaryContainer.copy(alpha = 0.14f), c.onPrimaryContainer, 48)
-                }
-                Text("Actions", style = MaterialTheme.typography.titleLargeEmphasized)
-                if (g == null) Text("…", style = MaterialTheme.typography.bodyLarge) else {
-                    Text(if (g.enCurso == 0) "Nada compilando" else "${cuenta(g.enCurso)} compilando", style = MaterialTheme.typography.bodyLarge)
-                    Text(if (g.fallos == 0) "Sin fallos" else if (g.fallos == 1) "1 con error" else "${g.fallos} con error", style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-            // ---- Terminal ----
-            Panel(c.tertiaryContainer, c.onTertiaryContainer, clover, Modifier.weight(1f).fillMaxHeight().aparece(2), onClick = { ir(3) }) {
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Insignia(Icons.Filled.Terminal, cookie6, c.onTertiaryContainer.copy(alpha = 0.14f), c.onTertiaryContainer, 48)
-                }
-                Text("Terminal", style = MaterialTheme.typography.titleLargeEmphasized)
-                val viva = Sesion.conectado
-                Text(if (viva) "Conectada" else "Sin conexión", style = MaterialTheme.typography.bodyLarge)
-                if (viva) Text(if (Terminales.lista.size == 1) "1 sesión" else "${Terminales.lista.size} sesiones", style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-
-        // ---- Notas ----
+        val ms by androidx.compose.runtime.produceState(System.currentTimeMillis()) { while (true) { delay(1000); value = System.currentTimeMillis() } }
         val nNotas = remember { Notas.leer(ctx).size }
-        Panel(c.tertiaryContainer, c.onTertiaryContainer, cookie12, Modifier.fillMaxWidth().aparece(3), onClick = { ir(4) }) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Insignia(Icons.Filled.EditNote, cookie9, c.onTertiaryContainer.copy(alpha = 0.14f), c.onTertiaryContainer, 48)
-                Column {
-                    Text("Notas", style = MaterialTheme.typography.titleLargeEmphasized)
-                    Text(if (nNotas == 1) "1 nota" else "$nNotas notas", style = MaterialTheme.typography.bodyMedium)
-                }
+        val g = gh
+        val t = tel
+        fun peso(b: Long) = Formatter.formatShortFileSize(ctx, b)
+        Mosaico(buildList {
+            if (ah != null) {
+                val seg = maxOf((ms - ah.inicio) / 1000, 0L)
+                add(Burbuja("ahora", Icons.Filled.PlayCircle, ah.repo, listOf(
+                    "Compilando · ${ah.hecho}/${ah.total} · ${seg / 60}m ${seg % 60}s", ah.paso.ifEmpty { "En cola" },
+                ), listOf(null to ah.pct / 100f)) { alCorrida(ah.full, ah.id) })
             }
-        }
-
-        // ---- Almacenamiento ----
-        Panel(c.secondaryContainer, c.onSecondaryContainer, cookie9, Modifier.fillMaxWidth().aparece(3), onClick = { ir(2) }) {
-            val t = tel
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Insignia(Icons.Filled.Folder, cookie6, c.onSecondaryContainer.copy(alpha = 0.14f), c.onSecondaryContainer, 48)
-                Column(Modifier.weight(1f)) {
-                    Text("Almacenamiento", style = MaterialTheme.typography.titleLargeEmphasized)
-                    Text(
-                        if (t != null) "${Formatter.formatShortFileSize(ctx, t.usado)} de ${Formatter.formatShortFileSize(ctx, t.total)}" else "Archivos del teléfono",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-            if (t != null) {
-                val pu = animado(t.usado.toFloat() / t.total.coerceAtLeast(1))
-                LinearWavyProgressIndicator(
-                    progress = { pu }, modifier = Modifier.fillMaxWidth(),
-                    color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
-                )
-                Spacer(Modifier.height(4.dp))
-                Text("RAM · ${Formatter.formatShortFileSize(ctx, t.ramUsada)} de ${Formatter.formatShortFileSize(ctx, t.ramTotal)}", style = MaterialTheme.typography.labelLarge)
-                val pr = animado(t.ramUsada.toFloat() / t.ramTotal.coerceAtLeast(1))
-                LinearWavyProgressIndicator(
-                    progress = { pr }, modifier = Modifier.fillMaxWidth(),
-                    color = c.tertiary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
-                )
-            }
-        }
-
+            add(Burbuja("actions", Icons.Filled.PlayCircle, "Actions", if (g == null) listOf("…") else listOf(
+                if (g.enCurso == 0) "Nada compilando" else "${g.enCurso} compilando",
+                if (g.fallos == 0) "Sin fallos" else "${g.fallos} con error",
+            )) { ir(1) })
+            add(Burbuja("terminal", Icons.Filled.Terminal, "Terminal", if (!Sesion.conectado) listOf("Sin conexión") else listOf(
+                "Conectada", if (Terminales.lista.size == 1) "1 sesión" else "${Terminales.lista.size} sesiones",
+            )) { ir(3) })
+            add(Burbuja("almacen", Icons.Filled.Folder, "Almacenamiento",
+                listOf(if (t != null) "${peso(t.usado)} de ${peso(t.total)}" else "Archivos del teléfono"),
+                if (t == null) emptyList() else listOf(
+                    null to t.usado.toFloat() / t.total.coerceAtLeast(1),
+                    "RAM · ${peso(t.ramUsada)} de ${peso(t.ramTotal)}" to t.ramUsada.toFloat() / t.ramTotal.coerceAtLeast(1),
+                )) { ir(2) })
+            add(Burbuja("notas", Icons.Filled.EditNote, "Notas", listOf(if (nNotas == 1) "1 nota" else "$nNotas notas")) { ir(4) })
+        })
     }
 }

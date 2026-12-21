@@ -95,10 +95,10 @@ fun PantallaNotas() {
                 }
             }
         }
-        LargeFloatingActionButton(
+        FloatingActionButton(
             { val t = System.currentTimeMillis(); abierta = Nota(t, "", "", t) },
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp), shape = CircleShape,
-        ) { Icon(Icons.Filled.Add, "Nueva nota", Modifier.size(36.dp)) }
+            Modifier.align(Alignment.BottomEnd).padding(16.dp), shape = CircleShape,
+        ) { Icon(Icons.Filled.Add, "Nueva nota") }
     }
 }
 
