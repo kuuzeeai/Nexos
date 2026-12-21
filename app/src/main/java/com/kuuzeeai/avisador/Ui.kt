@@ -56,9 +56,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -289,7 +289,7 @@ private fun CuadroRepo(r: Repo, i: Int, estado: Int, instalando: Boolean, acc: A
             else -> MaterialShapes.Sunny
         }
     }.toShape()
-    val alto = if (i == 0) 200.dp else listOf(176, 224, 192, 240)[(i - 1) % 4].dp
+    val alto = 190.dp
     val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co, corto = true)} · ${Gh.ago(r.creado)}") +
         "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")
     Surface(shape = RoundedCornerShape(36.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(36.dp)).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
@@ -345,23 +345,17 @@ fun Repos(
             if (repos == null && error == null) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
             } else {
-                LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Fixed(2),
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
-                    verticalItemSpacing = 12.dp,
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (error != null) item(span = StaggeredGridItemSpan.FullLine) { Aviso(error, alRefrescar) }
+                    if (error != null) item(span = { GridItemSpan(maxLineSpan) }) { Aviso(error, alRefrescar) }
                     if (repos != null) {
-                        val m = repos.count { it.st.isNotEmpty() && it.st != "completed" }
-                        val visibles = repos
                         val lista = repos
-                        item(span = StaggeredGridItemSpan.FullLine) { TarjetaCuenta(visibles.size, repos.filter { it.st.isNotEmpty() && it.st != "completed" }.map { it.n.substringAfter('/') }, alAjustes) }
-                        items(
-                            count = lista.size, key = { lista[it].n },
-                            span = { if (it == 0) StaggeredGridItemSpan.FullLine else StaggeredGridItemSpan.SingleLane }
-                        ) { i ->
+                        items(count = lista.size, key = { lista[it].n }) { i ->
                             val r = lista[i]
                             val acc = AccRepo(
                                 codigo = {

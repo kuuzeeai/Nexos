@@ -43,6 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -194,6 +198,14 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
     var renombrar by remember { mutableStateOf(false) }
     var nueva by remember { mutableStateOf(false) }
     var visor by remember { mutableStateOf<java.io.File?>(null) }
+    val pop = remember { Animatable(1f) }
+    var profPrev by remember { mutableIntStateOf(path.count { it == '/' }) }
+    LaunchedEffect(path) {
+        val prof = path.count { it == '/' }
+        pop.snapTo(if (prof >= profPrev) 0.9f else 1.08f) // entrar: crece; subir: se encoge
+        profPrev = prof
+        pop.animateTo(1f, spring(0.75f, 320f))
+    }
     var visorRemoto by remember { mutableStateOf("") }
     DisposableEffect(Unit) { onDispose { java.io.File(context.cacheDir, "ver").deleteRecursively() } }
     fun ruta(n: String) = "${path.trimEnd('/')}/$n"
@@ -292,6 +304,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
+            modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = (1f - kotlin.math.abs(pop.value - 1f) * 4f).coerceIn(0.3f, 1f) },
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
@@ -343,8 +356,9 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                 val end = if (i == items.lastIndex) 28.dp else 6.dp
                 val look = kind(item)
                 val marcado = item.name in sel
+                val crece by animateFloatAsState(if (marcado) 1.04f else 1f, spring(0.55f, 450f), label = "crece")
                 Surface(
-                    modifier = (if (i < 9) Modifier.aparece(i) else Modifier).fillMaxWidth().combinedClickable(
+                    modifier = (if (i < 9) Modifier.aparece(i) else Modifier).fillMaxWidth().graphicsLayer { scaleX = crece; scaleY = crece }.combinedClickable(
                         enabled = !busy,
                         onLongClick = { sel = if (marcado) sel - item.name else sel + item.name },
                         onClick = {

@@ -249,6 +249,30 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
         // ---- Tarjeta de cuenta (la misma de Actions) ----
         TarjetaCuenta(gh?.repos ?: 0, gh?.compilando.orEmpty(), alAjustes)
 
+        // ---- Compilación en curso (solo si hay una) ----
+        val ah = gh?.ahora
+        if (ah != null) Panel(c.primaryContainer, c.onPrimaryContainer, cookie12, Modifier.fillMaxWidth().aparece(4), onClick = { ir(1) }) {
+            val ms by androidx.compose.runtime.produceState(System.currentTimeMillis()) { while (true) { delay(1000); value = System.currentTimeMillis() } }
+            val seg = maxOf((ms - ah.inicio) / 1000, 0L)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Insignia(Icons.Filled.PlayCircle, cookie9, c.onPrimaryContainer.copy(alpha = 0.14f), c.onPrimaryContainer, 48)
+                Column(Modifier.weight(1f)) {
+                    Text("Compilando ahora", style = MaterialTheme.typography.labelLarge)
+                    Text(ah.repo, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (ah.paso.isEmpty()) "En cola" else ah.paso, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(if (ah.total > 0) "${ah.hecho}/${ah.total}" else "—", style = MaterialTheme.typography.titleMedium)
+                    Text(if (seg < 60) "${seg}s" else "${seg / 60}m ${seg % 60}s", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            val pa = animado(ah.pct.coerceIn(0, 100) / 100f)
+            LinearWavyProgressIndicator(
+                progress = { pa }, modifier = Modifier.fillMaxWidth(),
+                color = c.primary, trackColor = c.onPrimaryContainer.copy(alpha = 0.12f),
+            )
+        }
+
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // ---- Actions (compilaciones) ----
             Panel(c.inverseSurface, c.inverseOnSurface, cookie12, Modifier.weight(1f).fillMaxHeight().aparece(1), Alignment.TopEnd, { ir(1) }) {
@@ -304,31 +328,24 @@ fun Inicio(ir: (Int) -> Unit, alAjustes: () -> Unit) {
                     progress = { pu }, modifier = Modifier.fillMaxWidth(),
                     color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
                 )
+                if (t.bateria >= 0) {
+                    Spacer(Modifier.height(4.dp))
+                    Text("Batería · ${t.bateria}%" + if (t.cargando) " · cargando" else "", style = MaterialTheme.typography.labelLarge)
+                    val pb = animado(t.bateria / 100f)
+                    LinearWavyProgressIndicator(
+                        progress = { pb }, modifier = Modifier.fillMaxWidth(),
+                        color = c.secondary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text("RAM · ${Formatter.formatShortFileSize(ctx, t.ramUsada)} de ${Formatter.formatShortFileSize(ctx, t.ramTotal)}", style = MaterialTheme.typography.labelLarge)
+                val pr = animado(t.ramUsada.toFloat() / t.ramTotal.coerceAtLeast(1))
+                LinearWavyProgressIndicator(
+                    progress = { pr }, modifier = Modifier.fillMaxWidth(),
+                    color = c.tertiary, trackColor = c.onSecondaryContainer.copy(alpha = 0.12f),
+                )
             }
         }
 
-        // ---- Compilación en curso (solo si hay una) ----
-        val ah = gh?.ahora
-        if (ah != null) Panel(c.primaryContainer, c.onPrimaryContainer, cookie12, Modifier.fillMaxWidth().aparece(4), onClick = { ir(1) }) {
-            val ms by androidx.compose.runtime.produceState(System.currentTimeMillis()) { while (true) { delay(1000); value = System.currentTimeMillis() } }
-            val seg = maxOf((ms - ah.inicio) / 1000, 0L)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Insignia(Icons.Filled.PlayCircle, cookie9, c.onPrimaryContainer.copy(alpha = 0.14f), c.onPrimaryContainer, 48)
-                Column(Modifier.weight(1f)) {
-                    Text("Compilando ahora", style = MaterialTheme.typography.labelLarge)
-                    Text(ah.repo, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (ah.paso.isEmpty()) "En cola" else ah.paso, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(if (ah.total > 0) "${ah.hecho}/${ah.total}" else "—", style = MaterialTheme.typography.titleMedium)
-                    Text(if (seg < 60) "${seg}s" else "${seg / 60}m ${seg % 60}s", style = MaterialTheme.typography.labelMedium)
-                }
-            }
-            val pa = animado(ah.pct.coerceIn(0, 100) / 100f)
-            LinearWavyProgressIndicator(
-                progress = { pa }, modifier = Modifier.fillMaxWidth(),
-                color = c.primary, trackColor = c.onPrimaryContainer.copy(alpha = 0.12f),
-            )
-        }
     }
 }

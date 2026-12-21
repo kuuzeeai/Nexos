@@ -9,6 +9,13 @@ import android.widget.FrameLayout
 import android.widget.MediaController
 import android.widget.VideoView
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.rememberCoroutineScope
+import com.kuuzeeai.avisador.OrigenToque
+import com.kuuzeeai.avisador.crecimiento
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -87,9 +94,15 @@ private fun parecePlano(f: File): Boolean = runCatching {
 /** Visor dentro de la app para un archivo bajado a caché temporal; al cerrar, FilesScreen lo borra. */
 @Composable
 fun Visor(f: File, alGuardar: () -> Unit, alCerrar: () -> Unit) {
-    BackHandler(onBack = alCerrar)
+    // Crece desde donde tocaste al abrirse y se encoge al cerrarse.
+    val p = remember { Animatable(0f) }
+    val origen = remember { OrigenToque.ultimo }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { p.animateTo(1f, spring(0.85f, 320f)) }
+    val cerrar: () -> Unit = { scope.launch { p.animateTo(0f, tween(220)); alCerrar() } }
+    BackHandler(onBack = cerrar)
     val t = remember(f) { tipo(f) }
-    Surface(Modifier.fillMaxSize(), color = Color.Black) {
+    Surface(Modifier.fillMaxSize().crecimiento({ p.value }, { origen }), color = Color.Black) {
         Box(Modifier.fillMaxSize()) {
             when (t) {
                 Tipo.IMG -> VisorImagen(f)
@@ -105,7 +118,7 @@ fun Visor(f: File, alGuardar: () -> Unit, alCerrar: () -> Unit) {
                 Modifier.fillMaxWidth().align(Alignment.TopCenter).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(alCerrar) { Icon(Icons.Filled.Close, "Cerrar", tint = Color.White) }
+                IconButton(cerrar) { Icon(Icons.Filled.Close, "Cerrar", tint = Color.White) }
                 Text(f.name, Modifier.weight(1f), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                 IconButton(alGuardar) { Icon(Icons.Filled.Download, "Guardar", tint = Color.White) }
             }

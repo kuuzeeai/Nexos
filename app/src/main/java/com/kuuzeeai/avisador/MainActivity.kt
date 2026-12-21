@@ -46,6 +46,10 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -301,6 +305,8 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
     var ruta by remember { mutableStateOf("storage/shared") }
     val teclado = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val backdrop = rememberLayerBackdrop()
+    val pantalla = ctx.resources.displayMetrics
+    val origenTab = remember { arrayOf(TransformOrigin(0.5f, 0.4f)) }
 
     SideEffect {
         Sesion.cerrar = {
@@ -341,14 +347,25 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
     }
     BackHandler(enabled = tab != 0) { Sesion.tab = 0 }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().registraToque()) {
         Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(MaterialTheme.colorScheme.background)) {
             AnimatedContent(
                 targetState = tab,
                 transitionSpec = {
-                    val dir = if (targetState > initialState) 1 else -1
-                    (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it * dir / 4 } + fadeIn(tween(320))) togetherWith
-                        (slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it * dir / 4 } + fadeOut(tween(200)))
+                    val ct = if (targetState != 0) {
+                        // Entrar a un lugar: crece desde donde tocaste.
+                        val t = OrigenToque.ultimo
+                        val o = if (t.isSpecified) TransformOrigin((t.x / pantalla.widthPixels).coerceIn(0f, 1f), (t.y / pantalla.heightPixels).coerceIn(0f, 1f)) else TransformOrigin(0.5f, 0.4f)
+                        origenTab[0] = o
+                        (scaleIn(spring(0.8f, 380f), initialScale = 0.5f, transformOrigin = o) + fadeIn(tween(180))) togetherWith
+                            fadeOut(tween(260))
+                    } else {
+                        // Salir: la pantalla se encoge hacia donde se abrió.
+                        (fadeIn(tween(220)) + scaleIn(tween(260), initialScale = 0.94f)) togetherWith
+                            (scaleOut(tween(260, easing = FastOutSlowInEasing), targetScale = 0.5f, transformOrigin = origenTab[0]) + fadeOut(tween(240)))
+                    }
+                    ct.targetContentZIndex = if (targetState != 0) 1f else -1f
+                    ct
                 },
                 label = "pestana"
             ) { t ->
