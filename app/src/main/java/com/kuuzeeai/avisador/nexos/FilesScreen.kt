@@ -302,7 +302,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
     val folderShape = MaterialShapes.Cookie9Sided.toShape()
     val fileShape = MaterialShapes.Sunny.toShape()
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().systemBarsPadding()) {
         LazyColumn(
             modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value; alpha = (1f - kotlin.math.abs(pop.value - 1f) * 4f).coerceIn(0.3f, 1f) },
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
@@ -396,7 +396,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
     }
 
     visor?.let { f ->
-        Visor(f, { pending = visorRemoto; saver.launch(f.name) }, { visor = null; java.io.File(context.cacheDir, "ver").deleteRecursively() })
+        Visor(f, visorRemoto, { pending = visorRemoto; saver.launch(f.name) }, { visor = null; java.io.File(context.cacheDir, "ver").deleteRecursively() })
     }
 
     if (destino.isNotEmpty()) {

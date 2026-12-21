@@ -24,7 +24,7 @@ Watcher: Thread.sleep no avanza con la pantalla apagada (los avisos salían al t
 ## Hecho (21 dic)
 Sin barra flotante: Inicio es el menú. Burbujas compactas Actions, Terminal (en fila) y Almacenamiento (ancho); se quitaron el panel de teléfono y Recientes. Atrás del sistema vuelve a Inicio. Sin probar.
 
-Inicio: tarjeta "Compilando ahora" (repo, paso, n/total, tiempo, barra) bajo Almacenamiento, solo si hay una en curso (Ahora en Inicio.kt, se refresca cada 8 s). Archivos: tocar un archivo lo baja a cache/ver y lo muestra en la app (Visor.kt: imagen con zoom, video/audio, PDF, texto/código); se borra al cerrar; botón Guardar en el visor. Sin probar.
+Inicio: tarjeta "Compilando ahora" (repo, paso, n/total, tiempo, barra) bajo Almacenamiento, solo si hay una en curso (Ahora en Inicio.kt, se refresca cada 8 s). Archivos: tocar un archivo lo baja a cache/ver y lo muestra en la app (Visor.kt: imagen con zoom, video/audio, PDF, texto/código); se borra al cerrar). Visor al estilo Gallery (negro a pantalla completa, atrás tonal + nombre arriba, píldora de acciones y BarraVideo fina abajo, toque muestra/oculta, doble toque ±10 s o zoom, diálogo Información). Sin probar.
 
 Inicio: "Compilando ahora" va justo bajo la tarjeta de cuenta; Almacenamiento suma batería y RAM del Samsung. Actions (repos): sin tarjeta de cuenta y cuadros del mismo tamaño (LazyVerticalGrid). Animaciones: las pestañas crecen desde el toque y se encogen al volver (Principal en MainActivity.kt), carpetas de Archivos crecen al entrar y se encogen al subir, filas seleccionadas crecen, el Visor crece y se encoge. Sin probar.
 

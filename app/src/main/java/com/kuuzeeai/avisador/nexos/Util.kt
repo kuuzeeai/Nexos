@@ -73,6 +73,8 @@ object Sesion {
     var auto by mutableStateOf(true)
     /** Pestaña abierta: 0 Inicio, 1 Actions, 2 Archivos, 3 Terminal. */
     var tab by mutableIntStateOf(0)
+    /** El visor de archivos está abierto (barras del sistema claras sobre negro). */
+    var visor by mutableStateOf(false)
     /** Lo pone la pantalla principal: corta la sesión y vuelve a pedir datos. */
     var cerrar: () -> Unit = {}
 }

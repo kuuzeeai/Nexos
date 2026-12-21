@@ -377,7 +377,7 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                     3 -> Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding()) {
                         TerminalScreen(Modifier.weight(1f))
                     }
-                    2 -> Box(Modifier.fillMaxSize().systemBarsPadding()) { FilesScreen(ruta) { ruta = it } }
+                    2 -> Box(Modifier.fillMaxSize()) { FilesScreen(ruta) { ruta = it } }
                     1 -> Raiz(nav, reanudado, ir)
                     else -> Inicio({ Sesion.tab = it }) { Sesion.tab = 1; ir(PAjustes) }
                 }
