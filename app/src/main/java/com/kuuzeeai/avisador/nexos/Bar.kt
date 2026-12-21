@@ -25,7 +25,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 
-private val barIcons = listOf(Icons.Outlined.Terminal, Icons.Outlined.Folder, Icons.Outlined.PlayCircle)
+private val barIcons = listOf(Icons.Outlined.PlayCircle, Icons.Outlined.Folder, Icons.Outlined.Terminal)
 
 // Barra flotante copiada de Jikai.
 @Composable
@@ -55,7 +55,7 @@ fun FloatingBar(backdrop: Backdrop, tab: Int, onTab: (Int) -> Unit, modifier: Mo
     Row(modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Glass(backdrop, padding = PaddingValues(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf(0 to "Terminal", 1 to "Archivos", 2 to "Actions").forEach { (i, name) ->
+                listOf(0 to "Actions", 1 to "Archivos", 2 to "Terminal").forEach { (i, name) ->
                     val on = tab == i
                     Row(
                         Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (on) 0.28f else 0f))

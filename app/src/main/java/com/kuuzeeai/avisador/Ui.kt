@@ -127,7 +127,7 @@ fun AvTheme(content: @Composable () -> Unit) {
     else if (Build.VERSION.SDK_INT >= 31) { if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx) }
     else if (dark) darkColorScheme() else lightColorScheme()
     val colors = if (modo == 3) base.negroPuro() else base
-    val negro = com.kuuzeeai.avisador.nexos.Sesion.let { it.conectado && it.tab == 0 }
+    val negro = com.kuuzeeai.avisador.nexos.Sesion.let { it.conectado && it.tab == 2 }
     val view = LocalView.current
     SideEffect {
         val w = (ctx as? Activity)?.window

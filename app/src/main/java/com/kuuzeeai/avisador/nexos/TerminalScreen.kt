@@ -228,6 +228,23 @@ fun TerminalScreen(modifier: Modifier) {
                 softWrap = false,
             )
             if (anchor >= 0) {
+                // Asas como en Termux: arrastra cada extremo para ajustar la selección.
+                val filas = plain.split('\n')
+                fun punto(i: Int, fin: Boolean): Offset {
+                    var resto = i
+                    var r = 0
+                    while (r < filas.lastIndex && resto > filas[r].length) { resto -= filas[r].length + 1; r++ }
+                    return Offset((resto + if (fin) 1 else 0) * charWidth, (r + 1) * lineHeight)
+                }
+                val fin = to - 1
+                Asa(punto(from, false)) { p ->
+                    anchor = at(Offset(p.x + charWidth / 2, p.y - lineHeight / 2)).coerceAtMost(fin).also { head = fin }
+                }
+                Asa(punto(fin, true)) { p ->
+                    head = at(Offset(p.x - charWidth / 2, p.y - lineHeight / 2)).coerceAtLeast(from).also { anchor = from }
+                }
+            }
+            if (anchor >= 0) {
                 Surface(Modifier.align(Alignment.TopCenter).padding(4.dp), shape = CircleShape, shadowElevation = 6.dp) {
                     Row(Modifier.padding(horizontal = 4.dp)) {
                         TextButton({
@@ -353,4 +370,26 @@ fun TerminalScreen(modifier: Modifier) {
 @Composable
 private fun Action(label: String, onClick: () -> Unit) {
     Text(label, Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp), style = MaterialTheme.typography.titleMedium)
+}
+
+/** Asa redonda de selección: [donde] es el borde inferior del carácter; [alMover] recibe el punto arrastrado. */
+@Composable
+private fun Asa(donde: Offset, alMover: (Offset) -> Unit) {
+    val base by rememberUpdatedState(donde)
+    val mover by rememberUpdatedState(alMover)
+    Box(
+        Modifier.offset { androidx.compose.ui.unit.IntOffset((donde.x - 22.dp.toPx()).toInt(), donde.y.toInt()) }
+            .size(44.dp)
+            .pointerInput(Unit) {
+                var inicio = Offset.Zero
+                var acum = Offset.Zero
+                androidx.compose.foundation.gestures.detectDragGestures(
+                    onDragStart = { inicio = base; acum = Offset.Zero },
+                    onDrag = { c, d -> c.consume(); acum += d; mover(inicio + acum) },
+                )
+            },
+        Alignment.TopCenter,
+    ) {
+        Box(Modifier.padding(top = 2.dp).size(18.dp).background(Color(0xFF3D6DB5), CircleShape))
+    }
 }

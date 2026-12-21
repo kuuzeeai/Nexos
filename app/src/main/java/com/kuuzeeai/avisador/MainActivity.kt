@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(b)
         enableEdgeToEdge()
         Opciones.cargar(this)
-        Sesion.tab = if (hasSaved(this)) 0 else 2
+        Sesion.tab = if (hasSaved(this)) 2 else 0
         route(intent)
         setContent { AvTheme { Principal(nav, reanudado) { nav = it } } }
     }
@@ -132,8 +132,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); route(i) }
 
     private fun route(i: Intent?) {
-        if (!Intro.hecha(this)) { nav = PIntro; Sesion.tab = 2; return }
-        if (Gh.token(this).isEmpty()) { nav = PToken; Sesion.tab = 2; return }
+        if (!Intro.hecha(this)) { nav = PIntro; Sesion.tab = 0; return }
+        if (Gh.token(this).isEmpty()) { nav = PToken; Sesion.tab = 0; return }
         try { startForegroundService(Intent(this, Watcher::class.java)) } catch (e: Exception) {}
         val r = i?.getStringExtra("repo")
         val id = i?.getLongExtra("run", 0L) ?: 0L
@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
                 } catch (e: Exception) {}
             }.start()
         }
-        if (r != null && id != 0L) { nav = PRun(r, id); Sesion.tab = 2 } else if (nav is PToken) nav = PRepos
+        if (r != null && id != 0L) { nav = PRun(r, id); Sesion.tab = 0 } else if (nav is PToken) nav = PRepos
     }
 }
 
@@ -341,12 +341,12 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                 },
                 label = "pestana"
             ) { t ->
-                if (t < 2 && !Sesion.conectado) {
+                if (t >= 1 && !Sesion.conectado) {
                     Box(Modifier.fillMaxSize().padding(bottom = 90.dp)) {
                         ConnectScreen(Sesion.auto) { ruta = "storage/shared"; Sesion.auto = false; Sesion.conectado = true }
                     }
                 } else when (t) {
-                    0 -> Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding()) {
+                    2 -> Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding()) {
                         TerminalScreen(Modifier.weight(1f))
                         if (!teclado) Spacer(Modifier.height(80.dp))
                     }
@@ -356,7 +356,7 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
             }
         }
         AnimatedVisibility(
-            visible = !teclado && (tab != 2 || nav is PRepos),
+            visible = !teclado && (tab != 0 || nav is PRepos),
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it }
