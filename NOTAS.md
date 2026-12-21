@@ -107,3 +107,4 @@ Inicio: burbujas en nexos/Mosaico.kt (mantener pulsado y arrastrar reordena; sol
 
 ## Hecho (21 dic, tarde)
 Tema Neumorphism blanco: 5.º modo "Neumo" en Ajustes > Apariencia (Neumorfismo.kt: Modifier.neu + LocalNeu; fondo NEU_FONDO en Apariencia.kt). Aplicado a Tarjeta, CuadroRepo, CuadroEjecucion, Burbuja (Mosaico), Pildora (Inicio) y tarjetas de Acciones. Botones y FAB con envoltorios N* (Neumorfismo.kt, import con alias): blancos con relieve en Neumo. Contenedores primary/secondary/tertiary/error = blanco en Neumo. Fila de temas deslizante. Sin probar.
+- (21 dic) apk.yml: caché de Cargo (cargo-ndk, registry, rust/target); Gradle ya lo cachea setup-gradle. Solo acelera, no cambia el APK.
