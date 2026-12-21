@@ -282,6 +282,24 @@ async fn download(s: &Session, remote: String, local: File) -> Res<String> {
     Ok(String::new())
 }
 
+async fn exec(s: &Session, cmd: String) -> Res<String> {
+    let mut ch = s.handle.channel_open_session().await.map_err(err)?;
+    ch.exec(true, cmd).await.map_err(err)?;
+    let mut out = String::new();
+    let mut code: Option<u32> = None;
+    while let Some(msg) = ch.wait().await {
+        match msg {
+            ChannelMsg::Data { data } | ChannelMsg::ExtendedData { data, .. } => out.push_str(&String::from_utf8_lossy(&data)),
+            ChannelMsg::ExitStatus { exit_status } => code = Some(exit_status),
+            _ => {}
+        }
+    }
+    match code {
+        Some(c) if c != 0 => Err(if out.trim().is_empty() { format!("Error {c}") } else { out.trim().to_string() }),
+        _ => Ok(out),
+    }
+}
+
 fn text(env: &mut JNIEnv, s: &JString) -> Res<String> {
     env.get_string(s).map(Into::into).map_err(err)
 }
@@ -362,6 +380,16 @@ pub extern "system" fn Java_com_kuuzeeai_avisador_nexos_Native_download(mut env:
         let remote = text(&mut env, &remote)?;
         let s = session()?;
         rt().block_on(download(&s, remote, file))
+    })();
+    reply(&mut env, result)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_kuuzeeai_avisador_nexos_Native_exec(mut env: JNIEnv, _c: JClass, cmd: JString) -> jstring {
+    let result = (|| {
+        let cmd = text(&mut env, &cmd)?;
+        let s = session()?;
+        rt().block_on(exec(&s, cmd))
     })();
     reply(&mut env, result)
 }

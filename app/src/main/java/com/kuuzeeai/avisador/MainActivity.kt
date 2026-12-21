@@ -1,6 +1,7 @@
 package com.kuuzeeai.avisador
 
 import android.content.Intent
+import com.kuuzeeai.avisador.nexos.Inicio
 import org.json.JSONObject
 import android.os.Build
 import android.os.Bundle
@@ -123,7 +124,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(b)
         enableEdgeToEdge()
         Opciones.cargar(this)
-        Sesion.tab = if (hasSaved(this)) 2 else 0
+        Sesion.tab = 0
         route(intent)
         setContent { AvTheme { Principal(nav, reanudado) { nav = it } } }
     }
@@ -133,8 +134,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); route(i) }
 
     private fun route(i: Intent?) {
-        if (!Intro.hecha(this)) { nav = PIntro; Sesion.tab = 0; return }
-        if (Gh.token(this).isEmpty()) { nav = PToken; Sesion.tab = 0; return }
+        if (!Intro.hecha(this)) { nav = PIntro; Sesion.tab = 1; return }
+        if (Gh.token(this).isEmpty()) { nav = PToken; Sesion.tab = 1; return }
         try { startForegroundService(Intent(this, Watcher::class.java)) } catch (e: Exception) {}
         val r = i?.getStringExtra("repo")
         val id = i?.getLongExtra("run", 0L) ?: 0L
@@ -151,7 +152,7 @@ class MainActivity : ComponentActivity() {
                 } catch (e: Exception) {}
             }.start()
         }
-        if (r != null && id != 0L) { nav = PRun(r, id); Sesion.tab = 0 } else if (nav is PToken) nav = PRepos
+        if (r != null && id != 0L) { nav = PRun(r, id); Sesion.tab = 1 } else if (nav is PToken) nav = PRepos
     }
 }
 
@@ -291,7 +292,7 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
     }
 }
 
-/** Pantalla principal: la barra de cristal de Nexos con Terminal, Archivos y Actions. */
+/** Pantalla principal: barra de cristal con Inicio, Actions, Archivos y Terminal. */
 @Composable
 private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
     val ctx = LocalContext.current
@@ -311,6 +312,12 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                 Sesion.conectado = false
             }
         }
+    }
+    // Al abrir en Inicio, conecta sola si hay contraseña guardada.
+    LaunchedEffect(Unit) {
+        if (Sesion.conectado || !Sesion.auto || !hasSaved(ctx)) return@LaunchedEffect
+        val r = withContext(Dispatchers.IO) { reconnect(ctx, Tamano.cols, Tamano.rows) }
+        if (r.isSuccess) { Sesion.auto = false; Sesion.conectado = true }
     }
     // Mantiene viva la conexión y, si se cae, vuelve a entrar sola.
     LaunchedEffect(Sesion.conectado) {
@@ -345,22 +352,23 @@ private fun Principal(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                 },
                 label = "pestana"
             ) { t ->
-                if (t >= 1 && !Sesion.conectado) {
+                if (t >= 2 && !Sesion.conectado) {
                     Box(Modifier.fillMaxSize().padding(bottom = 90.dp)) {
                         ConnectScreen(Sesion.auto) { ruta = "storage/shared"; Sesion.auto = false; Sesion.conectado = true }
                     }
                 } else when (t) {
-                    2 -> Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding()) {
+                    3 -> Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().imePadding()) {
                         TerminalScreen(Modifier.weight(1f))
                         if (!teclado) Spacer(Modifier.height(80.dp))
                     }
-                    1 -> Box(Modifier.fillMaxSize().systemBarsPadding()) { FilesScreen(ruta) { ruta = it } }
-                    else -> Raiz(nav, reanudado, ir)
+                    2 -> Box(Modifier.fillMaxSize().systemBarsPadding()) { FilesScreen(ruta) { ruta = it } }
+                    1 -> Raiz(nav, reanudado, ir)
+                    else -> Inicio { Sesion.tab = it }
                 }
             }
         }
         AnimatedVisibility(
-            visible = !teclado && (tab != 0 || nav is PRepos),
+            visible = !teclado && (tab != 1 || nav is PRepos),
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it }

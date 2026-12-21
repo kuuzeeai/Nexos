@@ -107,6 +107,20 @@ private fun parseArts(s: String): List<Art> {
     }
 }
 
+/** APK de la release de esa ejecución (tag que termina en su número); id -1 la marca como release. */
+private fun releaseArts(ctx: android.content.Context, repo: String, run: Long): List<Art> {
+    val n = JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$run")).optInt("run_number")
+    val rs = org.json.JSONArray(Gh.get(ctx, "/repos/$repo/releases?per_page=30"))
+    for (k in 0 until rs.length()) {
+        val r = rs.getJSONObject(k)
+        if (!r.optString("tag_name").endsWith("-$n")) continue
+        val aa = r.optJSONArray("assets") ?: continue
+        return (0 until aa.length()).map { aa.getJSONObject(it) }.filter { it.optString("name").endsWith(".apk") }
+            .map { Art(-1L, it.optString("name") + " (release)", it.optLong("size"), false) }
+    }
+    return emptyList()
+}
+
 private fun parseDetalle(run: JSONObject, jobs: JSONObject): Detalle {
     val js = jobs.getJSONArray("jobs")
     val ts = (0 until js.length()).map { i ->
@@ -243,7 +257,7 @@ private fun FilaArchivo(repo: String, a: Art, run: Long = 0L) {
             if (!a.exp) FilledTonalButton(onClick = {
                 if (!bajando) scope.launch {
                     bajando = true; estado = null
-                    estado = withContext(Dispatchers.IO) { runCatching { Instalar.bajar(ctx, repo, a.id, a.n, run) }.getOrElse { it.message ?: "Error" } }
+                    estado = withContext(Dispatchers.IO) { runCatching { if (a.id < 0) Instalar.release(ctx, repo, run) else Instalar.bajar(ctx, repo, a.id, a.n, run) }.getOrElse { it.message ?: "Error" } }
                     bajando = false
                 }
             }) { if (bajando) LoadingIndicator(Modifier.size(24.dp)) else Text("Instalar") }
@@ -373,7 +387,7 @@ fun Ejecucion(repo: String, id: Long, alIa: () -> Unit, alVolver: () -> Unit) {
             val r = withContext(Dispatchers.IO) {
                 runCatching {
                     val det = parseDetalle(JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$id")), JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$id/jobs")))
-                    if (det.st == "completed") det.copy(arts = runCatching { parseArts(Gh.get(ctx, "/repos/$repo/actions/runs/$id/artifacts")) }.getOrDefault(emptyList())) else det
+                    if (det.st == "completed") det.copy(arts = runCatching { parseArts(Gh.get(ctx, "/repos/$repo/actions/runs/$id/artifacts")) }.getOrDefault(emptyList()) + runCatching { releaseArts(ctx, repo, id) }.getOrDefault(emptyList())) else det
                 }
             }
             r.onSuccess { d = it; Memoria.dets[id] = it; error = null }.onFailure { error = it.message ?: "Error" }

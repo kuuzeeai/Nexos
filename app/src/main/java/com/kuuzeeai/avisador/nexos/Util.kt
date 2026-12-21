@@ -71,7 +71,7 @@ object Opciones {
 object Sesion {
     var conectado by mutableStateOf(false)
     var auto by mutableStateOf(true)
-    /** Pestaña abierta: 0 Actions, 1 Archivos, 2 Terminal. */
+    /** Pestaña abierta: 0 Inicio, 1 Actions, 2 Archivos, 3 Terminal. */
     var tab by mutableIntStateOf(0)
     /** Lo pone la pantalla principal: corta la sesión y vuelve a pedir datos. */
     var cerrar: () -> Unit = {}

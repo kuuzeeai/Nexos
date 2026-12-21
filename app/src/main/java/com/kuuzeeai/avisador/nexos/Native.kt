@@ -13,6 +13,7 @@ object Native {
     external fun list(path: String): String
     external fun upload(fd: Int, dir: String, name: String): String
     external fun download(remote: String, fd: Int): String
+    external fun exec(cmd: String): String
     external fun disconnect(): String
 
     // Terminal de Termux: bytes sin procesar por shell (id estable).

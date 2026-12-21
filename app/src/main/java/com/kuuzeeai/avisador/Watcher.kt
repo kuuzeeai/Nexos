@@ -43,7 +43,7 @@ class Watcher : Service() {
     override fun onStartCommand(i: Intent?, f: Int, id: Int): Int {
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel("vigilar2", "Vigilando compilaciones", NotificationManager.IMPORTANCE_LOW))
-        val n = fijo("Actions", "Vigilando tus compilaciones", null)
+        val n = fijo("Nexus", "Vigilando tus compilaciones", null)
         if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(1, n)
         if (!activo) {
             activo = true
@@ -153,7 +153,7 @@ class Watcher : Service() {
             }
             iniciado = true
             enActivos = activos
-            if (!hayFijo) getSystemService(NotificationManager::class.java).notify(1, fijo("Actions", "Vigilando tus compilaciones", null))
+            if (!hayFijo) getSystemService(NotificationManager::class.java).notify(1, fijo("Nexus", "Vigilando tus compilaciones", null))
         } catch (e: Exception) {}
         return enCurso
     }

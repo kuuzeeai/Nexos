@@ -7,7 +7,18 @@ import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Android
@@ -68,7 +79,78 @@ private fun Shortcut(label: String, icon: ImageVector, tone: Tone, modifier: Mod
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
+private fun q(s: String) = "'" + s.replace("'", "'\\''") + "'"
+
+/** Texto corto (nombre nuevo / carpeta nueva). */
+@Composable
+private fun Pregunta(titulo: String, inicial: String, ok: String, onOk: (String) -> Unit, onCerrar: () -> Unit) {
+    var t by remember { mutableStateOf(inicial) }
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text(titulo) },
+        text = { OutlinedTextField(t, { t = it }, singleLine = true) },
+        confirmButton = { TextButton({ if (t.isNotBlank()) onOk(t.trim().replace('/', '_')) }) { Text(ok) } },
+        dismissButton = { TextButton(onCerrar) { Text("Cancelar") } },
+    )
+}
+
+/** Explorador de carpetas del teléfono para elegir a dónde van los archivos. */
+@Composable
+private fun Destino(inicio: String, titulo: String, accion: String, onElegir: (String) -> Unit, onCerrar: () -> Unit) {
+    var ruta by remember { mutableStateOf(inicio) }
+    var carpetas by remember { mutableStateOf(emptyList<String>()) }
+    var error by remember { mutableStateOf("") }
+    var nueva by remember { mutableStateOf(false) }
+    var recarga by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(ruta, recarga) {
+        withContext(Dispatchers.IO) { runCatching { Native.list(ruta) } }
+            .onSuccess { t ->
+                val l = t.split('\n')
+                if (l[0] != ruta) { ruta = l[0]; return@onSuccess }
+                carpetas = l.drop(1).map { it.split('\t', limit = 3) }.filter { it[0] == "d" }.map { it[2] }
+                error = ""
+            }
+            .onFailure { error = it.message ?: "Error" }
+    }
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = { Text(titulo) },
+        text = {
+            Column {
+                Text(ruta, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.StartEllipsis)
+                if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+                LazyColumn(Modifier.heightIn(max = 320.dp).padding(top = 8.dp)) {
+                    if (ruta != "/") item {
+                        ListItem({ Text("..  (subir)") }, Modifier.clickable { ruta = ruta.substringBeforeLast('/', "").ifEmpty { "/" } },
+                            leadingContent = { Icon(Icons.Filled.ArrowUpward, null) })
+                    }
+                    items(carpetas) { c ->
+                        ListItem({ Text(c, maxLines = 1, overflow = TextOverflow.Ellipsis) }, Modifier.clickable { ruta = "${ruta.trimEnd('/')}/$c" },
+                            leadingContent = { Icon(Icons.Filled.Folder, null) })
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ onElegir(ruta) }) { Text(accion) } },
+        dismissButton = {
+            Row {
+                TextButton({ nueva = true }) { Icon(Icons.Filled.CreateNewFolder, null); Spacer(Modifier.width(6.dp)); Text("Nueva") }
+                TextButton(onCerrar) { Text("Cancelar") }
+            }
+        },
+    )
+    if (nueva) Pregunta("Nueva carpeta", "", "Crear", { n ->
+        nueva = false
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { Native.exec("mkdir -p -- " + q("${ruta.trimEnd('/')}/$n")) } }
+            recarga++
+        }
+    }, { nueva = false })
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun FilesScreen(path: String, onPath: (String) -> Unit) {
     val context = LocalContext.current
@@ -78,6 +160,22 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
     var message by remember { mutableStateOf("") }
     var reload by remember { mutableIntStateOf(0) }
     var pending by remember { mutableStateOf("") }
+    var sel by remember { mutableStateOf(setOf<String>()) }
+    var subir by remember { mutableStateOf(emptyList<Uri>()) }
+    var destino by remember { mutableStateOf("") } // "copiar" | "mover" | "subir" | ""
+    var borrar by remember { mutableStateOf(false) }
+    var renombrar by remember { mutableStateOf(false) }
+    var nueva by remember { mutableStateOf(false) }
+    fun ruta(n: String) = "${path.trimEnd('/')}/$n"
+    fun correr(texto: String, cmd: (String) -> String) {
+        val lista = sel.toList()
+        scope.launch {
+            busy = true; message = texto
+            val r = withContext(Dispatchers.IO) { runCatching { lista.forEach { Native.exec(cmd(ruta(it))) } } }
+            message = r.fold({ "Listo" }, { it.message ?: "Error" })
+            sel = emptySet(); busy = false; reload++
+        }
+    }
 
     LaunchedEffect(path, reload) {
         busy = true
@@ -97,6 +195,10 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        subir = uris; destino = "subir"
+    }
+    fun enviar(dir: String) {
+        val uris = subir
         scope.launch {
             busy = true
             val result = withContext(Dispatchers.IO) {
@@ -104,13 +206,12 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                     uris.forEachIndexed { i, uri ->
                         message = "Enviando ${i + 1} de ${uris.size}…"
                         val fd = context.contentResolver.openFileDescriptor(uri, "r")!!.detachFd()
-                        Native.upload(fd, path, displayName(context, uri))
+                        Native.upload(fd, dir, displayName(context, uri))
                     }
                 }
             }
-            message = result.fold({ "Enviado" }, { it.message ?: "Error al enviar" })
-            busy = false
-            reload++
+            message = result.fold({ "Enviado a $dir" }, { it.message ?: "Error al enviar" })
+            subir = emptyList(); busy = false; reload++
         }
     }
 
@@ -133,7 +234,8 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
     val root = path == "/storage/emulated/0" || path.endsWith("storage/shared")
     fun up() = onPath(path.substringBeforeLast('/', "").ifEmpty { "/" })
     fun go(folder: String) = onPath("${path.trimEnd('/')}/$folder")
-    BackHandler(enabled = !root && path != "/") { up() }
+    BackHandler(enabled = sel.isNotEmpty()) { sel = emptySet() }
+    BackHandler(enabled = sel.isEmpty() && !root && path != "/") { up() }
     val folderShape = MaterialShapes.Cookie9Sided.toShape()
     val fileShape = MaterialShapes.Sunny.toShape()
 
@@ -144,7 +246,20 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
         ) {
             item {
                 Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!root) {
+                    if (sel.isNotEmpty()) {
+                        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                            Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                IconButton({ sel = emptySet() }) { Icon(Icons.Filled.Close, "Cancelar") }
+                                Text("${sel.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                val unico = sel.singleOrNull()?.let { n -> items.firstOrNull { it.name == n } }
+                                if (unico != null && !unico.dir) IconButton({ pending = ruta(unico.name); saver.launch(unico.name) }) { Icon(Icons.Filled.Download, "Descargar") }
+                                if (sel.size == 1) IconButton({ renombrar = true }) { Icon(Icons.Filled.Edit, "Renombrar") }
+                                IconButton({ destino = "copiar" }) { Icon(Icons.Filled.ContentCopy, "Copiar") }
+                                IconButton({ destino = "mover" }) { Icon(Icons.Filled.ContentCut, "Mover") }
+                                IconButton({ borrar = true }) { Icon(Icons.Filled.Delete, "Eliminar") }
+                            }
+                        }
+                    } else if (!root) {
                         FilledTonalIconButton(::up) { Icon(Icons.Filled.ArrowUpward, "Subir carpeta") }
                     }
                     Text(
@@ -176,22 +291,23 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                 val top = if (i == 0) 28.dp else 6.dp
                 val end = if (i == items.lastIndex) 28.dp else 6.dp
                 val look = kind(item)
+                val marcado = item.name in sel
                 Surface(
-                    onClick = {
-                        message = ""
-                        if (item.dir) go(item.name) else {
-                            pending = "${path.trimEnd('/')}/${item.name}"
-                            saver.launch(item.name)
-                        }
-                    },
-                    enabled = !busy,
-                    modifier = (if (i < 9) Modifier.aparece(i) else Modifier).fillMaxWidth(),
+                    modifier = (if (i < 9) Modifier.aparece(i) else Modifier).fillMaxWidth().combinedClickable(
+                        enabled = !busy,
+                        onLongClick = { sel = if (marcado) sel - item.name else sel + item.name },
+                        onClick = {
+                            message = ""
+                            if (sel.isNotEmpty()) sel = if (marcado) sel - item.name else sel + item.name
+                            else if (item.dir) go(item.name) else { pending = ruta(item.name); saver.launch(item.name) }
+                        },
+                    ),
                     shape = RoundedCornerShape(top, top, end, end),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    color = if (marcado) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         ShapeIcon(look.icon, look.tone, if (item.dir) folderShape else fileShape)
-                        Column(Modifier.padding(start = 16.dp)) {
+                        Column(Modifier.padding(start = 16.dp).weight(1f)) {
                             Text(item.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(
                                 if (item.dir) "Carpeta" else Formatter.formatShortFileSize(context, item.size),
@@ -199,15 +315,48 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        if (marcado) Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = { if (!busy) picker.launch(arrayOf("*/*")) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 100.dp),
-            icon = { Icon(Icons.Filled.UploadFile, null) },
-            text = { Text("Enviar") },
-        )
+        Column(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 100.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SmallFloatingActionButton({ if (!busy) nueva = true }) { Icon(Icons.Filled.CreateNewFolder, "Nueva carpeta") }
+            ExtendedFloatingActionButton(
+                onClick = { if (!busy) picker.launch(arrayOf("*/*")) },
+                icon = { Icon(Icons.Filled.UploadFile, null) },
+                text = { Text("Enviar") },
+            )
+        }
     }
+
+    if (destino.isNotEmpty()) {
+        val (t, a) = when (destino) { "copiar" -> "Copiar a…" to "Copiar aquí"; "mover" -> "Mover a…" to "Mover aquí"; else -> "Enviar a…" to "Enviar aquí" }
+        Destino(path, t, a, { d ->
+            val modo = destino; destino = ""
+            when (modo) {
+                "subir" -> enviar(d)
+                "copiar" -> correr("Copiando…") { "cp -rn -- ${q(it)} ${q(d.trimEnd('/') + "/")}" }
+                else -> correr("Moviendo…") { "mv -n -- ${q(it)} ${q(d.trimEnd('/') + "/")}" }
+            }
+        }, { destino = ""; subir = emptyList() })
+    }
+    if (borrar) AlertDialog(
+        onDismissRequest = { borrar = false },
+        title = { Text("¿Eliminar?") },
+        text = { Text(if (sel.size == 1) "Se borrará ${sel.first()} para siempre." else "Se borrarán ${sel.size} elementos para siempre.") },
+        confirmButton = { TextButton({ borrar = false; correr("Eliminando…") { "rm -rf -- ${q(it)}" } }) { Text("Eliminar") } },
+        dismissButton = { TextButton({ borrar = false }) { Text("Cancelar") } },
+    )
+    if (renombrar) Pregunta("Renombrar", sel.firstOrNull() ?: "", "Guardar", { n ->
+        renombrar = false
+        correr("Renombrando…") { "mv -n -- ${q(it)} ${q(ruta(n))}" }
+    }, { renombrar = false })
+    if (nueva) Pregunta("Nueva carpeta", "", "Crear", { n ->
+        nueva = false
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { Native.exec("mkdir -p -- " + q(ruta(n))) } }
+            reload++
+        }
+    }, { nueva = false })
 }

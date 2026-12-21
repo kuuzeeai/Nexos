@@ -17,7 +17,7 @@ object Instalar {
             val o = a.getJSONObject(k)
             if (!o.optBoolean("expired")) return bajar(ctx, repo, o.getLong("id"), o.optString("name", "app"), run)
         }
-        return "No hay archivo para instalar"
+        return release(ctx, repo, run)
     }
     fun limpiar(ctx: Context) { carpeta(ctx).deleteRecursively() }
 
@@ -43,11 +43,48 @@ object Instalar {
         zip.delete()
         val f = apk ?: return "El archivo no trae un .apk"
         if (run != 0L) ctx.getSharedPreferences("bajados", Context.MODE_PRIVATE).edit().putLong(repo, run).apply()
+        abrir(ctx, f)
+        return null
+    }
+
+    private fun abrir(ctx: Context, f: File) {
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".fp", f)
         ctx.startActivity(
             Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         )
-        return null
     }
+
+    /** Baja el .apk de la release de esa ejecución (tag que termina en su número) o, si no hay, la última. */
+    fun release(ctx: Context, repo: String, run: Long = 0L): String? = try {
+        val sufijo = if (run != 0L) "-" + org.json.JSONObject(Gh.get(ctx, "/repos/$repo/actions/runs/$run")).optInt("run_number") else ""
+        val rs = org.json.JSONArray(Gh.get(ctx, "/repos/$repo/releases?per_page=30"))
+        var o: org.json.JSONObject? = null
+        for (k in 0 until rs.length()) {
+            val x = rs.getJSONObject(k)
+            if (sufijo.isNotEmpty() && x.optString("tag_name").endsWith(sufijo)) { o = x; break }
+        }
+        if (o == null && rs.length() > 0) o = rs.getJSONObject(0)
+        var asset: org.json.JSONObject? = null
+        val aa = o?.optJSONArray("assets")
+        if (aa != null) for (k in 0 until aa.length()) if (aa.getJSONObject(k).optString("name").endsWith(".apk")) { asset = aa.getJSONObject(k); break }
+        if (asset == null) "No hay archivo para instalar" else {
+            val dir = File(ctx.cacheDir, "apk").apply { deleteRecursively(); mkdirs() }
+            val f = File(dir, asset.optString("name", "app.apk"))
+            var c = java.net.URL("https://api.github.com/repos/$repo/releases/assets/${asset.getLong("id")}").openConnection() as java.net.HttpURLConnection
+            c.setRequestProperty("Authorization", "Bearer " + Gh.token(ctx))
+            c.setRequestProperty("Accept", "application/octet-stream")
+            c.instanceFollowRedirects = false
+            if (c.responseCode in 300..399) {
+                val loc = c.getHeaderField("Location"); c.disconnect()
+                c = java.net.URL(loc).openConnection() as java.net.HttpURLConnection
+            }
+            if (c.responseCode !in 200..299) "Error ${c.responseCode} al bajar la release" else {
+                c.inputStream.use { i -> f.outputStream().use { i.copyTo(it) } }
+                if (run != 0L) ctx.getSharedPreferences("bajados", Context.MODE_PRIVATE).edit().putLong(repo, run).apply()
+                abrir(ctx, f)
+                null
+            }
+        }
+    } catch (e: Exception) { e.message ?: "Error al bajar la release" }
 }

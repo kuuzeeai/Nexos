@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Icon
@@ -25,7 +26,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 
-private val barIcons = listOf(Icons.Outlined.PlayCircle, Icons.Outlined.Folder, Icons.Outlined.Terminal)
+private val barIcons = listOf(Icons.Outlined.Home, Icons.Outlined.PlayCircle, Icons.Outlined.Folder, Icons.Outlined.Terminal)
 
 // Barra flotante copiada de Jikai.
 @Composable
@@ -55,7 +56,7 @@ fun FloatingBar(backdrop: Backdrop, tab: Int, onTab: (Int) -> Unit, modifier: Mo
     Row(modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Glass(backdrop, padding = PaddingValues(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf(0 to "Actions", 1 to "Archivos", 2 to "Terminal").forEach { (i, name) ->
+                listOf(0 to "Inicio", 1 to "Actions", 2 to "Archivos", 3 to "Terminal").forEach { (i, name) ->
                     val on = tab == i
                     Row(
                         Modifier.clip(CircleShape).background(Color.White.copy(alpha = if (on) 0.28f else 0f))
