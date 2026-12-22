@@ -354,7 +354,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                 Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Shortcut("Descargas", Icons.Filled.Download, Blue, Modifier.weight(1f)) { go("Download") }
-                        Shortcut("Cámara", Icons.Filled.PhotoCamera, Sand, Modifier.weight(1f)) { coleccion = "cam" }
+                        Shortcut("Videos", Icons.Filled.Movie, Pink, Modifier.weight(1f)) { coleccion = "vid" }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Shortcut("Música", Icons.Filled.MusicNote, Purple, Modifier.weight(1f)) { coleccion = "mus" }

@@ -63,7 +63,6 @@ import java.security.MessageDigest
 private val IMG = listOf("jpg", "jpeg", "png", "webp", "gif", "heic", "bmp")
 private val VIDEO = listOf("mp4", "mkv", "webm", "mov", "3gp", "avi")
 private val AUDIO = listOf("mp3", "m4a", "aac", "flac", "ogg", "opus", "wav")
-private const val CAMARA = "\\( -path '*/DCIM/*' -o -path '*/Camera/*' \\)"
 
 private data class Archivo(val ruta: String, val tam: Long)
 
@@ -98,14 +97,14 @@ fun ColeccionUi(tipo: String, base: String, ocupado: Boolean, alAbrir: (String) 
             runCatching {
                 when (tipo) {
                     "mus" -> buscar(base, AUDIO)
-                    "cam" -> buscar(base, IMG + VIDEO, CAMARA).ifEmpty { buscar(base, IMG + VIDEO) }
+                    "vid" -> buscar(base, VIDEO)
                     else -> buscar(base, IMG)
                 }
             }
         }.onSuccess { lista = it }.onFailure { error = it.message ?: "Error"; lista = emptyList() }
     }
     val c = MaterialTheme.colorScheme
-    val titulo = when (tipo) { "mus" -> "Música"; "cam" -> "Cámara"; else -> "Imágenes" }
+    val titulo = when (tipo) { "mus" -> "Música"; "vid" -> "Videos"; else -> "Imágenes" }
     Surface(Modifier.fillMaxSize(), color = c.background) {
         Column(Modifier.statusBarsPadding()) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -123,7 +122,7 @@ fun ColeccionUi(tipo: String, base: String, ocupado: Boolean, alAbrir: (String) 
                 l.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
                     Text(error.ifEmpty { "No encontré archivos" }, color = c.onSurfaceVariant)
                 }
-                tipo == "mus" -> LazyColumn(
+                tipo == "mus" || tipo == "vid" -> LazyColumn(
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -132,7 +131,7 @@ fun ColeccionUi(tipo: String, base: String, ocupado: Boolean, alAbrir: (String) 
                         Surface({ alAbrir(a.ruta) }, Modifier.fillMaxWidth().neu(forma), shape = forma, color = c.surfaceContainerHigh) {
                             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 Box(Modifier.size(44.dp).background(c.primary.copy(alpha = 0.12f), CircleShape), Alignment.Center) {
-                                    Icon(Icons.Filled.MusicNote, null, tint = c.primary)
+                                    Icon(if (tipo == "vid") Icons.Filled.Movie else Icons.Filled.MusicNote, null, tint = c.primary)
                                 }
                                 Column(Modifier.weight(1f)) {
                                     Text(a.ruta.substringAfterLast('/').substringBeforeLast('.'), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
