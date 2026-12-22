@@ -79,6 +79,10 @@ object Gh {
         }
     }
 
+    /** Si salió bien muestra cuánto tardó (el ✓ ya dice que completó); si no, el estado. */
+    fun resumen(st: String, co: String, corto: Boolean, dur: String): String =
+        if (st == "completed" && co == "success" && dur.isNotEmpty()) dur else label(st, co, corto)
+
     fun dur(a: String, b: String, ahora: Long = System.currentTimeMillis()): String {
         if (a.isEmpty()) return ""
         val end = if (b.isEmpty()) ahora else time(b)

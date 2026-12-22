@@ -39,7 +39,8 @@ fn repos(token: &str) -> Result<String, String> {
             json!({
                 "n": n, "p": r["private"], "d": r["description"], "l": r["language"], "t": r["pushed_at"],
                 "s": g("status"), "c": g("conclusion"), "b": g("head_branch"),
-                "h": g("display_title"), "i": g("id"), "u": g("created_at")
+                "h": g("display_title"), "i": g("id"), "u": g("created_at"),
+                "a": g("run_started_at"), "e": g("updated_at")
             })
         })
     }).collect();

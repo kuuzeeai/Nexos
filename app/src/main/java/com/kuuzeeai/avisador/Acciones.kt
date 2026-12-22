@@ -75,7 +75,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 
-data class Ej(val id: Long, val titulo: String, val sub: String, val st: String, val co: String, val num: Int = 0, val rama: String = "", val hace: String = "", val sha: String = "")
+data class Ej(val id: Long, val titulo: String, val sub: String, val st: String, val co: String, val num: Int = 0, val rama: String = "", val hace: String = "", val sha: String = "", val dur: String = "")
 data class Paso(val n: String, val st: String, val co: String, val dur: String, val ini: String = "", val fin: String = "")
 data class Trabajo(val n: String, val st: String, val co: String, val dur: String, val pasos: List<Paso>, val id: Long = 0, val ini: String = "", val fin: String = "")
 class Fallo(val paso: String, val resumen: String, val completo: String)
@@ -88,7 +88,7 @@ suspend fun precargar(ctx: android.content.Context, repos: List<String>) {
         withContext(Dispatchers.IO) { runCatching { Memoria.ejs[r] = parseRuns(Gh.get(ctx, "/repos/$r/actions/runs?per_page=30")) } }
     }
 }
-data class Detalle(val titulo: String, val sub: String, val st: String, val co: String, val prog: Int, val trabajos: List<Trabajo>, val arts: List<Art> = emptyList())
+data class Detalle(val titulo: String, val sub: String, val st: String, val co: String, val prog: Int, val trabajos: List<Trabajo>, val arts: List<Art> = emptyList(), val dur: String = "")
 
 private fun parseRuns(s: String): List<Ej> {
     val a = JSONObject(s).getJSONArray("workflow_runs")
@@ -96,7 +96,7 @@ private fun parseRuns(s: String): List<Ej> {
         val o = a.getJSONObject(it)
         Ej(o.getLong("id"), o.str("display_title"),
             "${o.str("name")} #${o.optInt("run_number")} · ${o.str("head_branch")} · ${Gh.ago(o.str("created_at"))}",
-            o.str("status"), o.str("conclusion"), o.optInt("run_number"), o.str("head_branch"), Gh.ago(o.str("created_at")), o.str("head_sha"))
+            o.str("status"), o.str("conclusion"), o.optInt("run_number"), o.str("head_branch"), Gh.ago(o.str("created_at")), o.str("head_sha"), Gh.dur(o.str("run_started_at"), o.str("updated_at")))
     }
 }
 
@@ -134,7 +134,7 @@ private fun parseDetalle(run: JSONObject, jobs: JSONObject): Detalle {
         Trabajo(j.str("name"), j.str("status"), j.str("conclusion"), Gh.dur(j.str("started_at"), j.str("completed_at")), ps, j.optLong("id"), j.str("started_at"), j.str("completed_at"))
     }
     return Detalle(run.str("display_title"), "${run.str("name")} #${run.optInt("run_number")} · ${run.str("head_branch")}",
-        run.str("status"), run.str("conclusion"), Gh.progress(jobs), ts)
+        run.str("status"), run.str("conclusion"), Gh.progress(jobs), ts, dur = Gh.dur(run.str("run_started_at"), run.str("updated_at")))
 }
 
 private val SELLO = Regex("^\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z ?")
@@ -305,7 +305,7 @@ private fun CuadroEjecucion(e: Ej, i: Int, grande: Boolean, alTocar: () -> Unit,
                     )
                     val s2 = if (grande) "#${e.num} · ${e.rama} · ${e.hace}" else "#${e.num} · ${e.hace}"
                     Text(s2, style = if (grande) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(Gh.label(e.st, e.co, corto = !grande), style = if (grande) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(Gh.resumen(e.st, e.co, !grande, e.dur), style = if (grande) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall, color = tinta.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -424,7 +424,7 @@ fun Ejecucion(repo: String, id: Long, alIa: () -> Unit, alVolver: () -> Unit) {
                                 }
                             }
                             Spacer(Modifier.height(12.dp))
-                            Text(Gh.label(x.st, x.co, corto = false), style = MaterialTheme.typography.titleMedium)
+                            Text(Gh.resumen(x.st, x.co, false, x.dur), style = MaterialTheme.typography.titleMedium)
                             if (x.st != "completed") {
                                 Spacer(Modifier.height(12.dp))
                                 if (x.prog >= 0) LinearWavyProgressIndicator(progress = { x.prog / 100f }, modifier = Modifier.fillMaxWidth())

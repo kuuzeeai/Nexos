@@ -33,6 +33,6 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       # Release en vez de artifact: la cuota de artifacts está llena.
       - run: |
-          cp app/build/outputs/apk/release/*.apk nexus.apk
-          gh release create "v1.1-${{ github.run_number }}" nexus.apk --title "Nexus ${{ github.run_number }}" --notes "APK compilada" --target "$GITHUB_SHA"
+          cp app/build/outputs/apk/release/*.apk nexos.apk
+          gh release create "v1.1-${{ github.run_number }}" nexos.apk --title "Nexos ${{ github.run_number }}" --notes "APK compilada" --target "$GITHUB_SHA"
         env: { GH_TOKEN: "${{ github.token }}" }

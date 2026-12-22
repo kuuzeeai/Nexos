@@ -106,7 +106,7 @@ import org.json.JSONArray
 
 data class Repo(
     val n: String, val priv: Boolean, val desc: String, val lang: String, val pushed: String,
-    val st: String, val co: String, val branch: String, val titulo: String, val creado: String, val id: Long = 0L
+    val st: String, val co: String, val branch: String, val titulo: String, val creado: String, val id: Long = 0L, val dur: String = ""
 )
 
 fun parseRepos(s: String): List<Repo> {
@@ -114,7 +114,7 @@ fun parseRepos(s: String): List<Repo> {
     return (0 until a.length()).map {
         val o = a.getJSONObject(it)
         Repo(o.str("n"), o.optBoolean("p"), o.str("d"), o.str("l"), o.str("t"),
-            o.str("s"), o.str("c"), o.str("b"), o.str("h"), o.str("u"), o.optLong("i"))
+            o.str("s"), o.str("c"), o.str("b"), o.str("h"), o.str("u"), o.optLong("i"), Gh.dur(o.str("a"), o.str("e")))
     }.sortedByDescending { maxOf(it.creado, it.pushed) }
 }
 
@@ -300,7 +300,7 @@ private fun CuadroRepo(r: Repo, i: Int, ancho: Boolean, estado: Int, instalando:
         }
     }.toShape()
     val alto = if (ancho) 204.dp else 180.dp
-    val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.label(r.st, r.co, corto = true)} · ${Gh.ago(r.creado)}") +
+    val sub = (if (r.st.isEmpty()) "Sin ejecuciones" else "${Gh.resumen(r.st, r.co, true, r.dur)} · ${Gh.ago(r.creado)}") +
         "\n" + listOf(if (r.priv) "Privado" else "Público", r.lang).filter { it.isNotEmpty() }.joinToString(" · ")
     Surface(shape = RoundedCornerShape(40.dp), color = fondo, modifier = Modifier.fillMaxWidth().height(alto).neu(RoundedCornerShape(40.dp)).clip(RoundedCornerShape(40.dp)).combinedClickable(onClick = alTocar, onLongClick = { menu = true })) {
         Box(Modifier.fillMaxSize()) {
