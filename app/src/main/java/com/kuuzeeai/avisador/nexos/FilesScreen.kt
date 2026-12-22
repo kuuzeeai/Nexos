@@ -211,6 +211,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
     var renombrar by remember { mutableStateOf(false) }
     var nueva by remember { mutableStateOf(false) }
     var visor by remember { mutableStateOf<java.io.File?>(null) }
+    var coleccion by remember { mutableStateOf<String?>(null) }
     val pop = remember { Animatable(1f) }
     var profPrev by remember { mutableIntStateOf(path.count { it == '/' }) }
     LaunchedEffect(path) {
@@ -271,8 +272,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
     }
 
     /** Muestra un archivo del otro teléfono dentro de la app, sin guardarlo: baja a caché temporal y se borra al cerrar. */
-    fun ver(name: String) {
-        val remoto = ruta(name)
+    fun verRemoto(remoto: String, name: String) {
         scope.launch {
             busy = true; message = "Abriendo…"
             val r = withContext(Dispatchers.IO) {
@@ -290,6 +290,7 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
             busy = false
         }
     }
+    fun ver(name: String) = verRemoto(ruta(name), name)
 
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -353,11 +354,11 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                 Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Shortcut("Descargas", Icons.Filled.Download, Blue, Modifier.weight(1f)) { go("Download") }
-                        Shortcut("Cámara", Icons.Filled.PhotoCamera, Sand, Modifier.weight(1f)) { atajo("DCIM/Camera", "DCIM", "Pictures/Camera", "Pictures") }
+                        Shortcut("Cámara", Icons.Filled.PhotoCamera, Sand, Modifier.weight(1f)) { coleccion = "cam" }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Shortcut("Música", Icons.Filled.MusicNote, Purple, Modifier.weight(1f)) { atajo("Music") }
-                        Shortcut("Imágenes", Icons.Filled.Image, Cyan, Modifier.weight(1f)) { atajo("Pictures", "DCIM") }
+                        Shortcut("Música", Icons.Filled.MusicNote, Purple, Modifier.weight(1f)) { coleccion = "mus" }
+                        Shortcut("Imágenes", Icons.Filled.Image, Cyan, Modifier.weight(1f)) { coleccion = "img" }
                     }
                 }
             }
@@ -422,6 +423,10 @@ fun FilesScreen(path: String, onPath: (String) -> Unit) {
                 text = { Text("Enviar") },
             )
         }
+    }
+
+    coleccion?.let { t ->
+        ColeccionUi(t, if (path.startsWith("/")) "/storage/emulated/0" else "/storage/emulated/0", busy, { verRemoto(it, it.substringAfterLast('/')) }, { coleccion = null })
     }
 
     visor?.let { f ->
