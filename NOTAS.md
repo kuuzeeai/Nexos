@@ -113,4 +113,5 @@ Tema Neumorphism blanco: 5.º modo "Neumo" en Ajustes > Apariencia (Neumorfismo.
 - (21 dic) Neumo: sin figuras decorativas de fondo en burbujas de Inicio, Repos y Ejecuciones (if !LocalNeu). Arreglado import detectDragGestures en Mosaico.kt.
 - (21 dic) Edición de burbujas más fina: asa de esquina delgada, puntos de color abajo-izq (solo fuera de Neumo, donde el color no aplica), sin diálogo. Archivos: atajos Cámara/Música/Imágenes caen en la subcarpeta con el archivo más reciente (script BUSCAR en FilesScreen.kt; DCIM no existe en el teléfono, prueba DCIM/Camera, DCIM, Pictures/Camera, Pictures). Sin probar.
 - (21 dic) Archivos: atajos Videos/Música/Imágenes (Cámara se cambió por Videos) abren ColeccionUi (Coleccion.kt): galería de todo el teléfono vía find por SSH; miniaturas bajan 1 a 1 y se guardan en cache/mini. Descargas sigue siendo carpeta. Sin probar.
-- (22 dic) Repo y app renombrados a Nexos (paquete igual). Tarjetas con exito muestran duracion. La carpeta ~/claude-work/Nexos es otro proyecto viejo (push desactivado). Sin probar.
+- (22 dic) Repo y app renombrados a Nexos (paquete igual). Tarjetas con exito muestran duracion. La carpeta vieja Nexos (proyecto SSH, sin repo) se borró el 22 dic. Sin probar.
+- (22 dic) Todo al día con GitHub hasta ahora. Esperando nuevos cambios.
