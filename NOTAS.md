@@ -120,3 +120,4 @@ Tema Neumorphism blanco: 5.º modo "Neumo" en Ajustes > Apariencia (Neumorfismo.
 - 23 dic: animaciones nuevas en Arranque.kt (pulpo dibujado en Canvas: entrada con tinta; carga con malabares). Deslizar la app apaga todo (apagarTodo en Watcher.kt). Sin probar.
 - 23 dic: el pulpo usa la imagen del icono sin fondo (pulpo_solo.png), más pequeño y lento. Sin probar.
 - 23 dic: pulpo de 64dp en entrada y carga; nodos de la entrada del color del pulpo. Sin probar.
+- 23 dic: entrada sin líneas ni nodos; solo una onda fina al aterrizar. Sin probar.

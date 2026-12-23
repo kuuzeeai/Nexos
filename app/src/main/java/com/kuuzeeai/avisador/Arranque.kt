@@ -63,7 +63,7 @@ private fun DrawScope.pulpo(bmp: Bitmap, centro: Offset, s: Float, fase: Float, 
 }
 
 /**
- * Entrada de 2,4 s: el pulpo sube nadando entre burbujas, cae, estira sus patas hasta tres nodos (los "nexos"),
+ * Entrada de 2,4 s: el pulpo sube nadando entre burbujas, cae, suelta una onda suave,
  * las letras saltan y suelta una mancha de tinta que se abre mostrando la app.
  */
 @Composable
@@ -101,29 +101,16 @@ fun Arranque(saltar: Boolean) {
                 val by = center.y + (1f - pq) * size.height * 0.6f + 40.dp.toPx() - q * 90.dp.toPx()
                 drawCircle(c.primary.copy(alpha = 1f - q), (4 + k % 3 * 3).dp.toPx() * (0.5f + q), Offset(bx, by), style = Stroke(2.dp.toPx()))
             }
-            val estira = FastOutSlowInEasing.transform(tramo(620, 820)) * (1f - tramo(1040, 1160))
-            val nodos = listOf(Offset(-80f, 62f), Offset(0f, 92f), Offset(80f, 62f))
-                .map { center + Offset(it.x.dp.toPx(), it.y.dp.toPx()) }
-            // Los "nexos": líneas que salen del pulpo hasta cada nodo.
-            if (estira > 0f) nodos.forEach { n ->
-                val desde = pos + Offset(0f, 22.dp.toPx())
-                drawLine(c.onBackground.copy(alpha = 0.25f), desde, desde + (n - desde) * estira, 3.dp.toPx(), StrokeCap.Round)
-            }
+            // Una onda fina y suave al aterrizar.
+            val onda = tramo(620, 1000)
+            if (onda > 0f && onda < 1f) drawCircle(c.onBackground.copy(alpha = 0.18f * (1f - onda)), (30f + 34f * onda).dp.toPx(), pos, style = Stroke(1.5f.dp.toPx()))
             rotate(cos(sube * TAU) * 12f * (1f - sube) + sin(tramo(700, 1040) * TAU) * 4f, pos) {
                 scale(1f + golpe * 0.12f, 1f - golpe * 0.1f, pos) {
                     pulpo(bmp, pos, 64.dp.toPx(), t.value / 90f, oscuro)
                 }
             }
-            nodos.forEachIndexed { i, n ->
-                val pop = tramo(780 + i * 70, 920 + i * 70) * (1f - tramo(1060, 1180))
-                if (pop > 0f) {
-                    val rebote = pop + sin(pop * PI).toFloat() * 0.5f
-                    drawCircle(c.onBackground, 9.dp.toPx() * rebote, n)
-                    drawCircle(c.onBackground.copy(alpha = 1f - pop), 9.dp.toPx() + 16.dp.toPx() * pop, n, style = Stroke(2.dp.toPx()))
-                }
-            }
         }
-        Row(Modifier.offset(y = 125.dp)) {
+        Row(Modifier.offset(y = 44.dp)) {
             "Nexos".forEachIndexed { i, letra ->
                 Text(letra.toString(), Modifier.graphicsLayer {
                     val q = tramo(720 + i * 60, 900 + i * 60)
