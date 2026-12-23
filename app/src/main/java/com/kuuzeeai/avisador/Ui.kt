@@ -355,7 +355,7 @@ fun Repos(
     var instalando by remember { mutableStateOf(setOf<String>()) }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.statusBarsPadding())
-        PullToRefreshBox(isRefreshing = refrescando, onRefresh = alRefrescar, modifier = Modifier.weight(1f)) {
+        RecargaBox(refrescando, alRefrescar, modifier = Modifier.weight(1f)) {
             if (repos == null && error == null) {
                 Box(Modifier.fillMaxSize(), Alignment.Center) { CargaPulpo() }
             } else {
