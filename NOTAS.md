@@ -125,3 +125,4 @@ Tema Neumorphism blanco: 5.º modo "Neumo" en Ajustes > Apariencia (Neumorfismo.
 - 23 dic: la app se llama 絆 (Kizuna) en pantalla; repo, carpeta, paquete y nexos.apk no cambian. Sin probar.
 - 23 dic: deslizar para actualizar propio en Recarga.kt (tentáculo de tinta, en Repos). Sin probar.
 - 23 dic: recarga rehecha estilo líquido (gota que se estira, se suelta y gira; rebote al final). Sin probar.
+- 23 dic: recarga solo con la mascota (sin aro, gotas ni onda). Sin probar.

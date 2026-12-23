@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -87,22 +86,12 @@ fun RecargaBox(refrescando: Boolean, alRefrescar: () -> Unit, modifier: Modifier
                         drawCircle(color, ra, arriba)
                         cabeza(gota, r)
                     } else {
-                        // Se suelta: onda que se abre y el resto de la gota vuelve arriba.
-                        val onda = s.coerceIn(0f, 1f)
-                        drawCircle(color.copy(alpha = 0.25f * (1f - onda)), (14f + 34f * onda).dp.toPx(), centro, style = Stroke(1.5f.dp.toPx()))
-                        drawCircle(color, 5.dp.toPx() * (1f - onda), Offset(x, 2.dp.toPx()))
-                        // La gota se abre en un aro de tinta que gira, con el pulpo flotando dentro.
-                        val r = 21.dp.toPx() * s
-                        val largo = 90f + 180f * (0.5f - 0.5f * cos(fase * 4 * PI.toFloat()))
-                        val inicio = fase * 720f
-                        drawArc(color.copy(alpha = 0.1f), 0f, 360f, false, centro - Offset(r, r), Size(r * 2, r * 2), style = Stroke(3.dp.toPx()))
-                        drawArc(color, inicio, largo, false, centro - Offset(r, r), Size(r * 2, r * 2), style = Stroke(3.5f.dp.toPx(), cap = StrokeCap.Round))
-                        val punta = (inicio + largo) * PI.toFloat() / 180f
-                        drawCircle(color, 4.dp.toPx() * s, centro + Offset(cos(punta), sin(punta)) * r)
-                        val lado = (26.dp.toPx() * s).toInt()
-                        rotate(sin(fase * 4 * PI).toFloat() * 12f, centro) {
+                        // Se suelta: queda solo el pulpo, flotando.
+                        val lado = (38.dp.toPx() * s).toInt()
+                        val flota = centro + Offset(0f, sin(fase * 4 * PI).toFloat() * 4.dp.toPx())
+                        rotate(sin(fase * 2 * PI).toFloat() * 14f, flota) {
                             drawImage(
-                                pulpo, dstOffset = IntOffset(centro.x.toInt() - lado / 2, centro.y.toInt() - lado / 2),
+                                pulpo, dstOffset = IntOffset(flota.x.toInt() - lado / 2, flota.y.toInt() - lado / 2),
                                 dstSize = IntSize(lado, lado),
                                 // En oscuro se invierte; así los ojos no se pierden.
                                 colorFilter = if (fondo.luminance() < 0.5f) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
