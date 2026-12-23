@@ -115,3 +115,4 @@ Tema Neumorphism blanco: 5.º modo "Neumo" en Ajustes > Apariencia (Neumorfismo.
 - (21 dic) Archivos: atajos Videos/Música/Imágenes (Cámara se cambió por Videos) abren ColeccionUi (Coleccion.kt): galería de todo el teléfono vía find por SSH; miniaturas bajan 1 a 1 y se guardan en cache/mini. Descargas sigue siendo carpeta. Sin probar.
 - (22 dic) Repo y app renombrados a Nexos (paquete igual). Tarjetas con exito muestran duracion. La carpeta vieja Nexos (proyecto SSH, sin repo) se borró el 22 dic. Sin probar.
 - (22 dic) Todo al día con GitHub hasta ahora. Esperando nuevos cambios.
+- 22 dic: icono nuevo del pulpo de 3 patas (drawable-nodpi/pulpo.png). Sin probar.
