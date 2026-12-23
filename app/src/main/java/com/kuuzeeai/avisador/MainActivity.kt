@@ -265,7 +265,7 @@ private fun Raiz(nav: Pant, reanudado: Int, ir: (Pant) -> Unit) {
                     )
                     PRepos -> Repos(
                         repos, error, manual,
-                        alRefrescar = { scope.launch { manual = true; traer(); delay(900); manual = false } },
+                        alRefrescar = { scope.launch { manual = true; traer(); delay(1600); manual = false } },
                         alAbrir = { ir(PRuns(it.n)) },
                         alAjustes = { ir(PAjustes) }
                     )
