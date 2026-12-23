@@ -117,3 +117,4 @@ Tema Neumorphism blanco: 5.º modo "Neumo" en Ajustes > Apariencia (Neumorfismo.
 - (22 dic) Todo al día con GitHub hasta ahora. Esperando nuevos cambios.
 - 22 dic: icono nuevo del pulpo de 3 patas (drawable-nodpi/pulpo.png). Sin probar.
 - 23 dic: animación de entrada (pulpo + 3 pasos en verde, 1,5 s) y carga con pulpo (Arranque.kt). Sin probar.
+- 23 dic: animaciones nuevas en Arranque.kt (pulpo dibujado en Canvas: entrada con tinta; carga con malabares). Deslizar la app apaga todo (apagarTodo en Watcher.kt). Sin probar.

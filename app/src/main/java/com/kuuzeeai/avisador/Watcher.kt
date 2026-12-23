@@ -69,7 +69,7 @@ class Watcher : Service() {
         return b.build()
     }
 
-    override fun onTaskRemoved(rootIntent: Intent?) { stopSelf() }
+    override fun onTaskRemoved(rootIntent: Intent?) { apagarTodo(this) }
 
     override fun onDestroy() {
         activo = false
@@ -159,6 +159,16 @@ class Watcher : Service() {
     }
 
     companion object { const val ACCION = "com.kuuzeeai.avisador.TIC" }
+}
+
+/** Al deslizar la app en recientes: fuera servicios, alarma, notificaciones y el proceso (con él la conexión SSH). */
+fun apagarTodo(c: Context) {
+    c.stopService(Intent(c, Watcher::class.java))
+    com.kuuzeeai.avisador.nexos.KeepAlive.stop(c)
+    c.getSystemService(AlarmManager::class.java).cancel(PendingIntent.getBroadcast(
+        c, 0, Intent(Watcher.ACCION).setPackage(c.packageName), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+    c.getSystemService(NotificationManager::class.java).cancelAll()
+    android.os.Process.killProcess(android.os.Process.myPid())
 }
 
 class BootReceiver : BroadcastReceiver() {

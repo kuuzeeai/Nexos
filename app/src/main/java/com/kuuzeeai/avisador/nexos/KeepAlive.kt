@@ -37,6 +37,8 @@ class KeepAlive : Service() {
         return START_NOT_STICKY
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) { com.kuuzeeai.avisador.apagarTodo(this) }
+
     override fun onDestroy() {
         lock?.let { if (it.isHeld) it.release() }
         lock = null
