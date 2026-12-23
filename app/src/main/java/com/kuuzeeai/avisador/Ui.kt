@@ -357,7 +357,7 @@ fun Repos(
         Box(Modifier.statusBarsPadding())
         PullToRefreshBox(isRefreshing = refrescando, onRefresh = alRefrescar, modifier = Modifier.weight(1f)) {
             if (repos == null && error == null) {
-                Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
+                Box(Modifier.fillMaxSize(), Alignment.Center) { CargaPulpo() }
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),

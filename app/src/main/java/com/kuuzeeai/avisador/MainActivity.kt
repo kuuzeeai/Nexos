@@ -133,7 +133,8 @@ class MainActivity : ComponentActivity() {
         Opciones.cargar(this)
         Sesion.tab = 0
         route(intent)
-        setContent { AvTheme { Principal(nav, reanudado) { nav = it } } }
+        val conDestino = intent?.hasExtra("run") == true
+        setContent { AvTheme { androidx.compose.foundation.layout.Box { Principal(nav, reanudado) { nav = it }; Arranque(conDestino) } } }
     }
 
     override fun onResume() { super.onResume(); reanudado++ }

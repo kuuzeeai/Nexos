@@ -347,7 +347,7 @@ fun Ejecuciones(repo: String, alVolver: () -> Unit, alAbrir: (Long) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Cabecera(repo.substringAfter('/'), alVolver)
         val l = lista
-        if (l == null && error == null) Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
+        if (l == null && error == null) Box(Modifier.fillMaxSize(), Alignment.Center) { CargaPulpo() }
         else LazyVerticalGrid(
             GridCells.Fixed(3), Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pie()),
@@ -409,7 +409,7 @@ fun Ejecucion(repo: String, id: Long, alIa: () -> Unit, alVolver: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Cabecera("Ejecución", alVolver)
         val x = d
-        if (x == null && error == null) Box(Modifier.fillMaxSize(), Alignment.Center) { LoadingIndicator(Modifier.size(72.dp)) }
+        if (x == null && error == null) Box(Modifier.fillMaxSize(), Alignment.Center) { CargaPulpo() }
         else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = pie()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (error != null) item { Aviso(error ?: "", {}) }
             if (x != null) {
