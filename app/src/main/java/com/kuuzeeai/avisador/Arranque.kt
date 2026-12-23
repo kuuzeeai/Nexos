@@ -14,9 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.luminance
@@ -64,7 +62,7 @@ private fun DrawScope.pulpo(bmp: Bitmap, centro: Offset, s: Float, fase: Float, 
 
 /**
  * Entrada de 2,4 s: el pulpo sube nadando entre burbujas, cae, suelta una onda suave,
- * las letras saltan y suelta una mancha de tinta que se abre mostrando la app.
+ * las letras saltan y todo se desvanece hacia la app.
  */
 @Composable
 fun Arranque(saltar: Boolean) {
@@ -81,7 +79,7 @@ fun Arranque(saltar: Boolean) {
     val oscuro = c.background.luminance() < 0.5f
     fun tramo(de: Int, hasta: Int) = ((t.value - de) / (hasta - de)).coerceIn(0f, 1f)
     Box(
-        Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.pointerInput(Unit) {},
+        Modifier.fillMaxSize().graphicsLayer { alpha = 1f - tramo(1300, 1500) }.pointerInput(Unit) {},
         Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -114,25 +112,11 @@ fun Arranque(saltar: Boolean) {
             "Nexos".forEachIndexed { i, letra ->
                 Text(letra.toString(), Modifier.graphicsLayer {
                     val q = tramo(720 + i * 60, 900 + i * 60)
-                    alpha = if (t.value < 1270f) q else 0f
+                    alpha = q
                     translationY = ((1f - q) * 30f - sin(q * PI).toFloat() * 22f).dp.toPx()
                     rotationZ = (1f - q) * -40f
                 }, color = c.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Black)
             }
-        }
-        Canvas(Modifier.fillMaxSize()) {
-            val todo = hypot(size.width, size.height) * 0.6f
-            val tinta = FastOutSlowInEasing.transform(tramo(1110, 1300))
-            val abre = FastOutSlowInEasing.transform(tramo(1300, 1500))
-            if (tinta > 0f) {
-                drawCircle(c.primary, todo * tinta)
-                // Gotas alrededor de la mancha.
-                for (k in 0..7) {
-                    val a = k * TAU / 8 + 0.4f
-                    drawCircle(c.primary, 18.dp.toPx() * (1f - abre), center + Offset(cos(a), sin(a)) * (todo * tinta * 1.12f))
-                }
-            }
-            if (abre > 0f) drawCircle(Color.Transparent, todo * abre, blendMode = BlendMode.Clear)
         }
     }
 }

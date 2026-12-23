@@ -121,3 +121,4 @@ Tema Neumorphism blanco: 5.º modo "Neumo" en Ajustes > Apariencia (Neumorfismo.
 - 23 dic: el pulpo usa la imagen del icono sin fondo (pulpo_solo.png), más pequeño y lento. Sin probar.
 - 23 dic: pulpo de 64dp en entrada y carga; nodos de la entrada del color del pulpo. Sin probar.
 - 23 dic: entrada sin líneas ni nodos; solo una onda fina al aterrizar. Sin probar.
+- 23 dic: quitada la mancha de tinta; la entrada termina desvaneciéndose. Sin probar.
