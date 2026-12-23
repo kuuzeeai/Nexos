@@ -106,24 +106,24 @@ fun Arranque(saltar: Boolean) {
                 .map { center + Offset(it.x.dp.toPx(), it.y.dp.toPx()) }
             // Los "nexos": líneas que salen del pulpo hasta cada nodo.
             if (estira > 0f) nodos.forEach { n ->
-                val desde = pos + Offset(0f, 36.dp.toPx())
+                val desde = pos + Offset(0f, 22.dp.toPx())
                 drawLine(c.onBackground.copy(alpha = 0.25f), desde, desde + (n - desde) * estira, 3.dp.toPx(), StrokeCap.Round)
             }
             rotate(cos(sube * TAU) * 12f * (1f - sube) + sin(tramo(700, 1040) * TAU) * 4f, pos) {
                 scale(1f + golpe * 0.12f, 1f - golpe * 0.1f, pos) {
-                    pulpo(bmp, pos, 104.dp.toPx(), t.value / 90f, oscuro)
+                    pulpo(bmp, pos, 64.dp.toPx(), t.value / 90f, oscuro)
                 }
             }
             nodos.forEachIndexed { i, n ->
                 val pop = tramo(780 + i * 70, 920 + i * 70) * (1f - tramo(1060, 1180))
                 if (pop > 0f) {
                     val rebote = pop + sin(pop * PI).toFloat() * 0.5f
-                    drawCircle(VERDE, 9.dp.toPx() * rebote, n)
-                    drawCircle(VERDE.copy(alpha = 1f - pop), 9.dp.toPx() + 16.dp.toPx() * pop, n, style = Stroke(2.dp.toPx()))
+                    drawCircle(c.onBackground, 9.dp.toPx() * rebote, n)
+                    drawCircle(c.onBackground.copy(alpha = 1f - pop), 9.dp.toPx() + 16.dp.toPx() * pop, n, style = Stroke(2.dp.toPx()))
                 }
             }
         }
-        Row(Modifier.offset(y = 140.dp)) {
+        Row(Modifier.offset(y = 125.dp)) {
             "Nexos".forEachIndexed { i, letra ->
                 Text(letra.toString(), Modifier.graphicsLayer {
                     val q = tramo(720 + i * 60, 900 + i * 60)
@@ -173,7 +173,7 @@ fun CargaPulpo(modifier: Modifier = Modifier) {
             }
         }
         bloques(false)
-        rotate(sin(t * TAU) * 4f, pos) { pulpo(bmp, pos, 70.dp.toPx(), t * TAU * 2, oscuro) }
+        rotate(sin(t * TAU) * 4f, pos) { pulpo(bmp, pos, 64.dp.toPx(), t * TAU * 2, oscuro) }
         bloques(true)
     }
 }
