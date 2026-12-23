@@ -32,7 +32,7 @@ fun RecargaBox(refrescando: Boolean, alRefrescar: () -> Unit, modifier: Modifier
                 val fase by bucle.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing)), label = "fase")
                 val color = MaterialTheme.colorScheme.onBackground
                 val fondo = MaterialTheme.colorScheme.background
-                Canvas(Modifier.align(Alignment.TopCenter).statusBarsPadding().fillMaxWidth().height(90.dp)) {
+                Canvas(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(90.dp)) {
                     val p = estado.distanceFraction.coerceIn(0f, 1.3f)
                     val largo = 66.dp.toPx() * p
                     val pasos = 40
