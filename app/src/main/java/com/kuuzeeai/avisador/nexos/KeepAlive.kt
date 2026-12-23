@@ -24,7 +24,7 @@ class KeepAlive : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, com.kuuzeeai.avisador.MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val note = Notification.Builder(this, "conexion")
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("Nexos conectado")
+            .setContentTitle("絆 conectado")
             .setContentIntent(open)
             .setOngoing(true)
             .build()

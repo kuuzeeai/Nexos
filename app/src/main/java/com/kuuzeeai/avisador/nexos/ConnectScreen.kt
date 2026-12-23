@@ -67,7 +67,7 @@ fun ConnectScreen(auto: Boolean, onConnected: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Spacer(Modifier.height(24.dp))
-            Text("Nexos", style = MaterialTheme.typography.displayLarge)
+            Text("絆", style = MaterialTheme.typography.displayLarge)
             Text("Tu otro equipo, aquí.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             Card(modifier = Modifier.neu(RoundedCornerShape(32.dp)), shape = RoundedCornerShape(32.dp), colors = CardDefaults.cardColors(containerColor = Blue.back(), contentColor = Blue.front())) {

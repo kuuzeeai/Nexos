@@ -62,7 +62,7 @@ private fun DrawScope.pulpo(bmp: Bitmap, centro: Offset, s: Float, fase: Float, 
 
 /**
  * Entrada de 2,4 s: el pulpo sube nadando entre burbujas, cae, suelta una onda suave,
- * las letras saltan y todo se desvanece hacia la app.
+ * el nombre 絆 salta y todo se desvanece hacia la app.
  */
 @Composable
 fun Arranque(saltar: Boolean) {
@@ -109,13 +109,13 @@ fun Arranque(saltar: Boolean) {
             }
         }
         Row(Modifier.offset(y = 44.dp)) {
-            "Nexos".forEachIndexed { i, letra ->
+            "絆".forEachIndexed { i, letra ->
                 Text(letra.toString(), Modifier.graphicsLayer {
                     val q = tramo(720 + i * 60, 900 + i * 60)
                     alpha = q
                     translationY = ((1f - q) * 30f - sin(q * PI).toFloat() * 22f).dp.toPx()
                     rotationZ = (1f - q) * -40f
-                }, color = c.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Black)
+                }, color = c.onBackground, fontSize = 34.sp, fontWeight = FontWeight.Black)
             }
         }
     }

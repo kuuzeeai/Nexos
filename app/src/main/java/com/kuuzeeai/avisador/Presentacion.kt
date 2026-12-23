@@ -167,7 +167,7 @@ fun Presentacion(reanudado: Int, alTerminar: () -> Unit) {
                             abrir(ctx, Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                         }
                     }
-                    3 -> Pagina(R.drawable.ic_inicio, MaterialShapes.Cookie12Sided.toShape(), "Inicio automático", "En Xiaomi, activa «Inicio automático» para Nexos y que vuelva a vigilar tras reiniciar el teléfono.") {
+                    3 -> Pagina(R.drawable.ic_inicio, MaterialShapes.Cookie12Sided.toShape(), "Inicio automático", "En Xiaomi, activa «Inicio automático» para 絆 y que vuelva a vigilar tras reiniciar el teléfono.") {
                         Permiso(auto, "Abrir ajustes") {
                             auto = true
                             abrir(

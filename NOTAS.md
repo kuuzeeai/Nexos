@@ -122,3 +122,4 @@ Tema Neumorphism blanco: 5.º modo "Neumo" en Ajustes > Apariencia (Neumorfismo.
 - 23 dic: pulpo de 64dp en entrada y carga; nodos de la entrada del color del pulpo. Sin probar.
 - 23 dic: entrada sin líneas ni nodos; solo una onda fina al aterrizar. Sin probar.
 - 23 dic: quitada la mancha de tinta; la entrada termina desvaneciéndose. Sin probar.
+- 23 dic: la app se llama 絆 (Kizuna) en pantalla; repo, carpeta, paquete y nexos.apk no cambian. Sin probar.

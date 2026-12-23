@@ -141,7 +141,7 @@ object Terminales {
         override fun onTitleChanged(changedSession: TerminalSession) {}
         override fun onSessionFinished(finishedSession: TerminalSession) {}
         override fun onCopyTextToClipboard(session: TerminalSession, text: String) {
-            portapapeles().setPrimaryClip(ClipData.newPlainText("Nexos", text))
+            portapapeles().setPrimaryClip(ClipData.newPlainText("絆", text))
         }
         override fun onPasteTextFromClipboard(session: TerminalSession) { pegar(session) }
         override fun onBell(session: TerminalSession) {}
@@ -207,7 +207,7 @@ object Terminales {
             menu.add("Cerrar esta sesión").setOnMenuItemClickListener { quitar(s); true }
             menu.add("Pegar").setOnMenuItemClickListener { pegar(s); true }
             menu.add("Copiar todo").setOnMenuItemClickListener {
-                s.emulator?.screen?.transcriptText?.let { t -> portapapeles().setPrimaryClip(ClipData.newPlainText("Nexos", t.trimEnd())) }
+                s.emulator?.screen?.transcriptText?.let { t -> portapapeles().setPrimaryClip(ClipData.newPlainText("絆", t.trimEnd())) }
                 true
             }
             menu.add("Reiniciar terminal").setOnMenuItemClickListener { s.reset(); true }
