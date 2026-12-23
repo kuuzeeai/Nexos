@@ -1,5 +1,8 @@
 package com.kuuzeeai.avisador
 
+import android.graphics.Bitmap
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -14,7 +17,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -22,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,39 +43,27 @@ private var arrancado = false
 private val VERDE = Color(0xFF3FB950)
 private val TAU = (2 * PI).toFloat()
 
-/**
- * El pulpo dibujado a mano (sin imagen, sin cuadro de fondo): cabeza, ojos y tres patas que se mueven.
- * [punta] permite llevar cada pata a donde haga falta.
- */
-private fun DrawScope.pulpo(
-    centro: Offset, s: Float, fase: Float, color: Color, ojo: Color,
-    abierto: Float = 1f, mirada: Offset = Offset.Zero, punta: (Int, Offset) -> Offset = { _, o -> o },
-) {
-    fun p(x: Float, y: Float) = centro + Offset(x * s, y * s)
-    for (i in 0..2) {
-        val d = i - 1f
-        val ola = sin(fase + i * 2.1f) * 0.09f
-        val ini = p(d * 0.19f, 0.06f)
-        val fin = punta(i, p(d * 0.43f + ola, if (i == 1) 0.46f else 0.34f - ola * d))
-        val a = ini + Offset((d * 0.04f - ola) * s, 0.26f * s)
-        val b = fin + Offset((ola - d * 0.12f) * s, 0.12f * s)
-        val camino = Path().apply {
-            moveTo(ini.x, ini.y)
-            cubicTo(a.x, a.y, b.x, b.y, fin.x, fin.y)
-        }
-        drawPath(camino, color, style = Stroke(s * 0.13f, cap = StrokeCap.Round))
+/** El pulpo del icono (sin el fondo blanco). Las patas ondean deformando la parte de abajo; en oscuro se invierte. */
+private fun DrawScope.pulpo(bmp: Bitmap, centro: Offset, s: Float, fase: Float, oscuro: Boolean) {
+    val n = 12
+    val verts = FloatArray((n + 1) * (n + 1) * 2)
+    var i = 0
+    for (j in 0..n) for (k in 0..n) {
+        val u = k / n.toFloat()
+        val v = j / n.toFloat()
+        val peso = ((v - 0.58f) / 0.42f).coerceIn(0f, 1f)
+        verts[i++] = centro.x + (u - 0.5f) * s + sin(fase + u * 5f) * peso * s * 0.05f
+        verts[i++] = centro.y + (v - 0.5f) * s + sin(fase + u * TAU) * peso * s * 0.06f
     }
-    drawOval(color, p(-0.31f, -0.46f), Size(0.62f * s, 0.62f * s))
-    for (lado in listOf(-1f, 1f)) {
-        val alto = 0.17f * s * abierto.coerceAtLeast(0.12f)
-        val o = p(lado * 0.12f, -0.12f)
-        drawOval(ojo, o - Offset(0.065f * s, alto / 2), Size(0.13f * s, alto))
-        if (abierto > 0.5f) drawCircle(color, 0.032f * s, o + mirada * (0.03f * s))
-    }
+    val pincel = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    if (oscuro) pincel.colorFilter = ColorMatrixColorFilter(floatArrayOf(
+        -1f, 0f, 0f, 0f, 255f, 0f, -1f, 0f, 0f, 255f, 0f, 0f, -1f, 0f, 255f, 0f, 0f, 0f, 1f, 0f,
+    ))
+    drawContext.canvas.nativeCanvas.drawBitmapMesh(bmp, n, n, verts, 0, null, 0, pincel)
 }
 
 /**
- * Entrada de 1,5 s: el pulpo sube nadando entre burbujas, cae, estira sus patas hasta tres nodos (los "nexos"),
+ * Entrada de 2,4 s: el pulpo sube nadando entre burbujas, cae, estira sus patas hasta tres nodos (los "nexos"),
  * las letras saltan y suelta una mancha de tinta que se abre mostrando la app.
  */
 @Composable
@@ -78,10 +73,12 @@ fun Arranque(saltar: Boolean) {
     val t = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         arrancado = true
-        t.animateTo(1500f, tween(1500, easing = LinearEasing))
+        t.animateTo(1500f, tween(2400, easing = LinearEasing))
         visto = true
     }
     val c = MaterialTheme.colorScheme
+    val bmp = ImageBitmap.imageResource(R.drawable.pulpo_solo).asAndroidBitmap()
+    val oscuro = c.background.luminance() < 0.5f
     fun tramo(de: Int, hasta: Int) = ((t.value - de) / (hasta - de)).coerceIn(0f, 1f)
     Box(
         Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.pointerInput(Unit) {},
@@ -92,46 +89,48 @@ fun Arranque(saltar: Boolean) {
             val sube = FastOutSlowInEasing.transform(tramo(0, 520))
             val golpe = sin(tramo(500, 700) * PI).toFloat()
             val salto = sin(tramo(1040, 1200) * PI).toFloat()
-            val x = sin(sube * TAU) * 90.dp.toPx()
-            val y = (1f - sube) * size.height * 0.6f - salto * 40.dp.toPx()
+            val x = sin(sube * TAU) * 36.dp.toPx()
+            val y = (1f - sube) * size.height * 0.6f - salto * 20.dp.toPx()
             val pos = center + Offset(x, y - 30.dp.toPx())
             // Burbujas que va dejando al subir.
             for (k in 1..9) {
                 val q = tramo(k * 45, k * 45 + 420)
                 if (q <= 0f || q >= 1f) continue
                 val pq = FastOutSlowInEasing.transform((k * 45 / 520f).coerceAtMost(1f))
-                val bx = center.x + sin(pq * TAU) * 90.dp.toPx() + sin(k * 2.4f) * 36.dp.toPx()
+                val bx = center.x + sin(pq * TAU) * 36.dp.toPx() + sin(k * 2.4f) * 36.dp.toPx()
                 val by = center.y + (1f - pq) * size.height * 0.6f + 40.dp.toPx() - q * 90.dp.toPx()
                 drawCircle(c.primary.copy(alpha = 1f - q), (4 + k % 3 * 3).dp.toPx() * (0.5f + q), Offset(bx, by), style = Stroke(2.dp.toPx()))
             }
             val estira = FastOutSlowInEasing.transform(tramo(620, 820)) * (1f - tramo(1040, 1160))
-            val nodos = listOf(Offset(-118f, 70f), Offset(0f, 122f), Offset(118f, 70f))
+            val nodos = listOf(Offset(-80f, 62f), Offset(0f, 92f), Offset(80f, 62f))
                 .map { center + Offset(it.x.dp.toPx(), it.y.dp.toPx()) }
-            val parpadeo = 1f - sin(tramo(880, 1010) * PI).toFloat()
-            rotate(cos(sube * TAU) * 26f * (1f - sube) + sin(tramo(700, 1040) * TAU * 2) * 8f, pos) {
-                scale(1f + golpe * 0.28f, 1f - golpe * 0.24f, pos) {
-                    pulpo(pos, 170.dp.toPx(), t.value / 45f, c.onBackground, c.background, parpadeo, Offset(0f, estira)) { i, o ->
-                        o + (nodos[i] - o) * estira
-                    }
+            // Los "nexos": líneas que salen del pulpo hasta cada nodo.
+            if (estira > 0f) nodos.forEach { n ->
+                val desde = pos + Offset(0f, 36.dp.toPx())
+                drawLine(c.onBackground.copy(alpha = 0.25f), desde, desde + (n - desde) * estira, 3.dp.toPx(), StrokeCap.Round)
+            }
+            rotate(cos(sube * TAU) * 12f * (1f - sube) + sin(tramo(700, 1040) * TAU) * 4f, pos) {
+                scale(1f + golpe * 0.12f, 1f - golpe * 0.1f, pos) {
+                    pulpo(bmp, pos, 104.dp.toPx(), t.value / 90f, oscuro)
                 }
             }
             nodos.forEachIndexed { i, n ->
                 val pop = tramo(780 + i * 70, 920 + i * 70) * (1f - tramo(1060, 1180))
                 if (pop > 0f) {
                     val rebote = pop + sin(pop * PI).toFloat() * 0.5f
-                    drawCircle(VERDE, 13.dp.toPx() * rebote, n)
-                    drawCircle(VERDE.copy(alpha = 1f - pop), 13.dp.toPx() + 22.dp.toPx() * pop, n, style = Stroke(2.dp.toPx()))
+                    drawCircle(VERDE, 9.dp.toPx() * rebote, n)
+                    drawCircle(VERDE.copy(alpha = 1f - pop), 9.dp.toPx() + 16.dp.toPx() * pop, n, style = Stroke(2.dp.toPx()))
                 }
             }
         }
-        Row(Modifier.offset(y = 190.dp)) {
+        Row(Modifier.offset(y = 140.dp)) {
             "Nexos".forEachIndexed { i, letra ->
                 Text(letra.toString(), Modifier.graphicsLayer {
                     val q = tramo(720 + i * 60, 900 + i * 60)
                     alpha = if (t.value < 1270f) q else 0f
                     translationY = ((1f - q) * 30f - sin(q * PI).toFloat() * 22f).dp.toPx()
                     rotationZ = (1f - q) * -40f
-                }, color = c.onBackground, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                }, color = c.onBackground, fontSize = 28.sp, fontWeight = FontWeight.Black)
             }
         }
         Canvas(Modifier.fillMaxSize()) {
@@ -151,35 +150,30 @@ fun Arranque(saltar: Boolean) {
     }
 }
 
-/** Mientras carga: el pulpo hace malabares con tres bloques de compilación y los sigue con la mirada. */
+/** Mientras carga: el pulpo flota despacio, mueve las patas y tres bloques de compilación giran a su alrededor. */
 @Composable
 fun CargaPulpo(modifier: Modifier = Modifier) {
     val bucle = rememberInfiniteTransition(label = "pulpo")
-    val t by bucle.animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "malabar")
+    val t by bucle.animateFloat(0f, 1f, infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "flota")
     val c = MaterialTheme.colorScheme
-    Canvas(modifier.size(180.dp)) {
-        val brinco = sin(t * TAU * 3) * 4.dp.toPx()
-        val pos = center + Offset(0f, 28.dp.toPx() + brinco)
-        val s = 108.dp.toPx()
-        fun bloque(i: Int): Offset {
+    val bmp = ImageBitmap.imageResource(R.drawable.pulpo_solo).asAndroidBitmap()
+    val oscuro = c.background.luminance() < 0.5f
+    Canvas(modifier.size(130.dp)) {
+        val flota = sin(t * TAU) * 5.dp.toPx()
+        val pos = center + Offset(0f, flota)
+        drawOval(c.onBackground.copy(alpha = 0.1f), Offset(center.x - 22.dp.toPx() + flota, size.height - 18.dp.toPx()), Size(44.dp.toPx() - flota * 2, 6.dp.toPx()))
+        // Los bloques orbitan; los de atrás se dibujan antes que el pulpo.
+        fun bloques(delante: Boolean) = listOf(VERDE, c.primary, c.tertiary).forEachIndexed { i, color ->
             val a = (t + i / 3f) * TAU
-            return center + Offset(cos(a) * 58.dp.toPx(), -30.dp.toPx() + sin(a) * 36.dp.toPx())
-        }
-        drawOval(c.onBackground.copy(alpha = 0.12f), Offset(center.x - 40.dp.toPx() + brinco, size.height - 16.dp.toPx()), Size(80.dp.toPx() - brinco * 2, 9.dp.toPx()))
-        rotate(sin(t * TAU) * 7f, pos) {
-            pulpo(pos, s, t * TAU * 2, c.onBackground, c.background, mirada = (bloque(0) - pos) / hypot(bloque(0).x - pos.x, bloque(0).y - pos.y)) { i, o ->
-                if (i == 1) o else {
-                    val golpe = sin(t * TAU * 3 + i * PI.toFloat() / 2)
-                    pos + Offset((i - 1) * 0.52f * s, (-0.14f - golpe * 0.14f) * s)
-                }
-            }
-        }
-        listOf(VERDE, c.primary, c.tertiary).forEachIndexed { i, color ->
-            val p = bloque(i)
-            val l = 20.dp.toPx()
+            if ((sin(a) > 0f) != delante) return@forEachIndexed
+            val p = center + Offset(cos(a) * 52.dp.toPx(), sin(a) * 16.dp.toPx())
+            val l = (10 + sin(a) * 3).dp.toPx()
             rotate(t * 360f + i * 120f, p) {
-                drawRoundRect(color, p - Offset(l / 2, l / 2), Size(l, l), CornerRadius(6.dp.toPx()))
+                drawRoundRect(color, p - Offset(l / 2, l / 2), Size(l, l), CornerRadius(3.dp.toPx()))
             }
         }
+        bloques(false)
+        rotate(sin(t * TAU) * 4f, pos) { pulpo(bmp, pos, 70.dp.toPx(), t * TAU * 2, oscuro) }
+        bloques(true)
     }
 }
