@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -101,7 +103,11 @@ fun RecargaBox(refrescando: Boolean, alRefrescar: () -> Unit, modifier: Modifier
                         rotate(sin(fase * 4 * PI).toFloat() * 12f, centro) {
                             drawImage(
                                 pulpo, dstOffset = IntOffset(centro.x.toInt() - lado / 2, centro.y.toInt() - lado / 2),
-                                dstSize = IntSize(lado, lado), colorFilter = ColorFilter.tint(color),
+                                dstSize = IntSize(lado, lado),
+                                // En oscuro se invierte; así los ojos no se pierden.
+                                colorFilter = if (fondo.luminance() < 0.5f) ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+                                    -1f, 0f, 0f, 0f, 255f, 0f, -1f, 0f, 0f, 255f, 0f, 0f, -1f, 0f, 255f, 0f, 0f, 0f, 1f, 0f,
+                                ))) else null,
                             )
                         }
                     }
